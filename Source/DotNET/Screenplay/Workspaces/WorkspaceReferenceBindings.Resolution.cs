@@ -134,7 +134,11 @@ internal sealed partial class WorkspaceReferenceBindings
         BindUnique(reference, [.. (_byName.GetValueOrDefault((reference.Domain, reference.Text)) ?? [])
             .Where(declaration => declaration.Owner == reference.Owner)]);
 
-    WorkspaceReferenceBinding BindDeclaration(WorkspaceReferenceMember reference)
+    WorkspaceReferenceBinding BindDeclaration(WorkspaceReferenceMember reference) => reference.Domain == WorkspaceReferenceDomain.Rehearsal
+        ? BindUnique(reference, RehearsalCandidates(reference.Text))
+        : BindScopedDeclaration(reference);
+
+    WorkspaceReferenceBinding BindScopedDeclaration(WorkspaceReferenceMember reference)
     {
         if (reference.Text.Contains('.') && DisallowsQualification(reference))
         {
@@ -167,6 +171,10 @@ internal sealed partial class WorkspaceReferenceBindings
 
     bool IsInvocationRefusalProduction(WorkspaceSyntaxEntry entry) =>
         entry.Node is ProducesSyntax && entry.Parent is { } parent && _index.Find(parent)?.Node is InvocationRefusalSyntax;
+
+    WorkspaceReferenceDeclaration[] RehearsalCandidates(string name) =>
+        [.. _declarations.Where(declaration => declaration.Domain == WorkspaceReferenceDomain.Rehearsal &&
+            string.Equals(declaration.Name, name, StringComparison.OrdinalIgnoreCase))];
 
     WorkspaceReferenceDeclaration[] ReferenceCandidates(WorkspaceReferenceMember reference, string name, string[] imports)
     {

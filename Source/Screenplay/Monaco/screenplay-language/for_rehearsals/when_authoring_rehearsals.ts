@@ -21,7 +21,7 @@ const source = [
     '',
     'system PartnerApi',
     '    setting baseUrl = "https://api.partner.com"',
-    '    setting baseUrl in Staging = "https://sandbox.partner.com"',
+    '    setting baseUrl in load-test = "https://sandbox.partner.com"',
     '',
     'module Payments',
     '    feature Settlement',
@@ -66,7 +66,7 @@ describe('when authoring rehearsals', () => {
     it('should find the rehearsal declarations', () => expect(declarationHeaders(source).filter(header => header.keyword === 'rehearsal').map(header => header.name)).toEqual(['Staging', 'Load-Test']));
 
     // Neither rehearsal says who may select it, which is reported as information only.
-    it('should not flag the rehearsal lines', () => expect(validateLines(source).filter(issue => issue.severity !== 'information' && /rehearsal|grants|suspends| in Staging/.test(source[issue.line] ?? ''))).toEqual([]));
+    it('should not flag the rehearsal lines', () => expect(validateLines(source).filter(issue => issue.severity !== 'information' && /rehearsal|grants|suspends| in load-test/.test(source[issue.line] ?? ''))).toEqual([]));
 
     it('should surface an undeclared rehearsal from the shared parser', () => {
         const lines = [...source];

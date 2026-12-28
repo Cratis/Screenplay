@@ -8,7 +8,7 @@ import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import { nameSuggestionSuffix } from '../Diagnostics/NameSuggestions';
 import { ExpressionSyntax, PropertyMappingSyntax } from '../Syntax/Expressions';
 import {
-    SpecificationAbilityAnswerSyntax, SpecificationCaptureSyntax, SpecificationClockSyntax, SpecificationTimeZoneSyntax, SpecificationGeneratedValueSyntax, SpecificationCommandSyntax, SpecificationErrorSyntax, SpecificationEventSyntax, SpecificationStreamSyntax, SpecificationNoStreamSyntax,
+    ScenarioStepSyntax, ScenarioSyntax, SpecificationAbilityAnswerSyntax, SpecificationCaptureSyntax, SpecificationClockSyntax, SpecificationTimeZoneSyntax, SpecificationGeneratedValueSyntax, SpecificationCommandSyntax, SpecificationErrorSyntax, SpecificationEventSyntax, SpecificationStreamSyntax, SpecificationNoStreamSyntax,
     SpecificationNoResultSyntax, SpecificationQueryResultSyntax, SpecificationReadModelSyntax, SpecificationSyntax, SpecificationTriggerSyntax,
     SpecificationNoTagsSyntax, SpecificationWhenQuerySyntax, SpecificationCallerPersonaSyntax, SpecificationOperationFailureSyntax, SpecificationOperationSyntax, SpecificationCompensatedSyntax, SpecificationRedeliverySyntax,
 } from '../Syntax/Specifications';
@@ -38,6 +38,8 @@ const operationStepPrefix = pattern('^(?:given\\s+operation|then\\s+(?:operation
 const operationStep = pattern('^(given operation|then operation|then compensated)\\s+([A-Za-z_]\\w*(?:\\.[A-Za-z_]\\w*)*)(\\s+fails)?$');
 const header = pattern('^specification\\s+([A-Za-z_]\\w*)$');
 const specificationHeader = header;
+const scenarioHeader = pattern('^(?:scenario|step)\\s+([A-Za-z_]\\w*)$');
+const scenarioCaller = pattern('^given\\s+caller\\b');
 const callerPersonaPattern = pattern('^given caller as ([A-Za-z_]\\w*)$');
 const stepName = '([A-Z]\\w*(?:\\.\\w+)*)';
 const inlineAssignment = '(?:\\s+(?<property>[\\w.]+)\\s*=(?!=|>)\\s*(?<value>.+))?';
@@ -140,7 +142,6 @@ export function parseSpecification(context: ParserContext, line: SourceLine): Sp
     const details: SpecificationDetails = { name, description: null, parameters: [], cases: [] };
     const body = parseSpecificationBody(context, line, details);
     validateNoEvents(context, body);
-    validateQueryRejection(context, line, body);
     const { description, parameters, cases } = details;
     const { whenDeclared: _, noEventsLine: _noEventsLine, ...members } = body;
     const specification: SpecificationSyntax = { kind: 'SpecificationSyntax', sourceOptions: context.sourceOptions, name, description, ...members,
@@ -149,13 +150,110 @@ export function parseSpecification(context: ParserContext, line: SourceLine): Sp
     return specification;
 }
 
-function parseSpecificationBody(context: ParserContext, line: SourceLine, details: SpecificationDetails): SpecificationBody {
-    const body: SpecificationBody = {
+export function parseScenario(context: ParserContext, line: SourceLine): ScenarioSyntax {
+    const name = scenarioName(context, line, 'scenario');
+    const childCount = context.diagnostics.length;
+    const given = newBody();
+    const steps: ScenarioStepSyntax[] = [];
+    const names = new Set<string>();
+    let description: string | null = null;
+    for (let child = context.peekChild(line.indent); child !== undefined; child = context.peekChild(line.indent)) {
+        context.reader.takeSignificant();
+        const keyword = firstWord(child.content);
+        if (keyword === 'description' && steps.length === 0) {
+            description = parseDescription(context, child, description, `Scenario '${name}'`);
+        } else if (keyword === 'given' && steps.length === 0 && isSharedScenarioGiven(child.content)) {
+            parseGiven(context, child, given);
+        } else if (keyword === 'step') {
+            const step = parseScenarioStep(context, child);
+            checkScenarioName(context, names, step.name, 'step', step.location);
+            steps.push(step);
+        } else {
+            rejectScenarioLine(context, child, "Expected a scenario description, shared 'given' or 'step'.");
+        }
+    }
+    if (steps.length === 0 && name !== '' && childCount === context.diagnostics.length) {
+        context.error(DiagnosticCodes.ScenarioNeedsStep, 'A scenario requires at least one step.', locationOf(line));
+    }
+    return { kind: 'ScenarioSyntax', name, description, given: scenarioSpecification(context, line, name, given), steps, location: locationOf(line) };
+}
+
+function parseScenarioStep(context: ParserContext, line: SourceLine): ScenarioStepSyntax {
+    const name = scenarioName(context, line, 'step');
+    const diagnosticCount = context.diagnostics.length;
+    const body = newBody();
+    for (let child = context.peekChild(line.indent); child !== undefined; child = context.peekChild(line.indent)) {
+        context.reader.takeSignificant();
+        parseScenarioStepLine(context, child, body, name);
+    }
+    if (!body.whenDeclared && name !== '' && diagnosticCount === context.diagnostics.length) {
+        context.error(DiagnosticCodes.ScenarioStepNeedsOneAction, "A scenario step requires exactly one 'when' action.", locationOf(line));
+    }
+    validateNoEvents(context, body);
+    return { kind: 'ScenarioStepSyntax', name, body: scenarioSpecification(context, line, name, body), location: locationOf(line) };
+}
+
+function parseScenarioStepLine(context: ParserContext, line: SourceLine, body: SpecificationBody, name: string): void {
+    const keyword = firstWord(line.content);
+    if (keyword === 'given' && !body.whenDeclared && scenarioCaller.test(line.content)) return parseGiven(context, line, body);
+    if (keyword === 'when' && !whenRedeliveredPrefix.test(line.content)) {
+        if (!body.whenDeclared) return parseWhen(context, line, body, name);
+        context.error(DiagnosticCodes.ScenarioStepNeedsOneAction, "A scenario step requires exactly one 'when' action.", locationOf(line));
+        context.skipBlock(line.indent);
+        return;
+    }
+    if (keyword === 'then' && body.whenDeclared) {
+        if (!parseOperationStep(context, line, body)) parseThen(context, line, body);
+        return;
+    }
+    rejectScenarioLine(context, line, "Expected an optional 'given caller', one 'when' action and then checkpoints in a scenario step.");
+}
+
+function isSharedScenarioGiven(content: string): boolean {
+    return [scenarioCaller, givenClockPrefix, givenCapturePrefix, readModelPrefix, givenPattern].some(rule => rule.test(content));
+}
+
+function scenarioSpecification(context: ParserContext, line: SourceLine, name: string, body: SpecificationBody): SpecificationSyntax {
+    const { whenDeclared: _, noEventsLine: _noEventsLine, ...members } = body;
+    return { kind: 'SpecificationSyntax', sourceOptions: context.sourceOptions, name, description: null, ...members, location: locationOf(line) };
+}
+
+function scenarioName(context: ParserContext, line: SourceLine, kind: 'scenario' | 'step'): string {
+    const name = scenarioHeader.exec(line.content)?.[1] ?? '';
+    if (name === '') context.error(DiagnosticCodes.InvalidScenarioDeclaration, `Expected '${kind} <Name>'.`, locationOf(line));
+    return name;
+}
+
+export function checkScenarioName(context: Pick<ParserContext, 'error'>, names: Set<string>, name: string, kind: 'scenario' | 'step', location: SourceLocation): void {
+    if (name === '') return;
+    if (names.has(name)) context.error(DiagnosticCodes.DuplicateScenarioName, `A ${kind} named '${name}' is already declared here.`, location);
+    names.add(name);
+}
+
+export function rejectMisplacedScenario(context: ParserContext, line: SourceLine): boolean {
+    const keyword = firstWord(line.content);
+    if (keyword === 'scenario') rejectScenarioLine(context, line, 'A scenario belongs in a feature.');
+    else if (keyword === 'step') rejectScenarioLine(context, line, 'A step belongs in a scenario.');
+    else return false;
+    return true;
+}
+
+function rejectScenarioLine(context: ParserContext, line: SourceLine, message: string): void {
+    context.error(DiagnosticCodes.InvalidScenarioDeclaration, message, locationOf(line));
+    context.skipBlock(line.indent);
+}
+
+function newBody(): SpecificationBody {
+    return {
         givenOperationFailures: [], thenOperations: [], thenCompensated: [], thenAbsentReadModels: [], thenQueries: [],
         given: [], givenReadModels: [], givenGraphs: [], thenGraphs: [], when: null, whenAppended: null, whenRedelivered: null, whenDeclared: false,
         thenEvents: [], thenEventsInAnyOrder: false, thenNoEvents: false, thenReadModels: [], thenErrors: [],
         givenClock: null, givenTimeZone: null, givenCaptures: [], whenClock: null, whenTrigger: null, whenCapture: null, whenQuery: null, thenResults: [], thenNoResult: null, thenDenied: null, givenCaller: null, thenReturns: null,
     };
+}
+
+function parseSpecificationBody(context: ParserContext, line: SourceLine, details: SpecificationDetails): SpecificationBody {
+    const body = newBody();
     for (let child = context.peekChild(line.indent); child !== undefined; child = context.peekChild(line.indent)) {
         context.reader.takeSignificant();
         if (isFileDirective(child) || parseOperationStep(context, child, body)) continue;
@@ -198,47 +296,6 @@ function validateNoEvents(context: ParserContext, body: SpecificationBody): void
 
 function hasOutcomeConflictingWithNoEvents(body: SpecificationBody): boolean {
     return body.thenEvents.length > 0 || body.thenEventsInAnyOrder || body.thenErrors.length > 0 || body.thenDenied !== null;
-}
-
-function validateQueryRejection(context: ParserContext, line: SourceLine, body: SpecificationBody): void {
-    if (!isQueryRejectionCandidate(body) || isWellFormedQueryRejection(body)) return;
-    context.error(DiagnosticCodes.MismatchedSpecificationQueryResult,
-        "A query rejection requires exactly one query and one 'then error', no action, and no other outcomes", locationOf(line));
-}
-
-function isQueryRejectionCandidate(body: SpecificationBody): boolean {
-    return body.thenErrors.length > 0 && queriedCallCount(body) > 0 && (body.whenQuery !== null || !hasAction(body));
-}
-
-function isWellFormedQueryRejection(body: SpecificationBody): boolean {
-    return !hasAction(body) && hasOneQueryAndOneError(body) && !hasOtherOutcome(body);
-}
-
-function hasOneQueryAndOneError(body: SpecificationBody): boolean {
-    return queriedCallCount(body) === 1 && body.thenErrors.length === 1;
-}
-
-function hasAction(body: SpecificationBody): boolean {
-    return [body.when, body.whenAppended, body.whenClock, body.whenTrigger, body.whenCapture, body.whenRedelivered].some(action => action !== null);
-}
-
-function queriedCallCount(body: SpecificationBody): number {
-    return body.thenQueries.length + (body.whenQuery === null ? 0 : 1);
-}
-
-function hasOtherOutcome(body: SpecificationBody): boolean {
-    return [
-        body.thenResults.length > 0,
-        body.thenNoResult !== null,
-        body.thenDenied !== null,
-        body.thenEvents.length > 0,
-        body.thenNoEvents,
-        body.thenEventsInAnyOrder,
-        body.thenReadModels.length > 0,
-        body.thenAbsentReadModels.length > 0,
-        body.thenReturns !== null,
-        body.thenQueries.some(query => query.results.length > 0)
-    ].some(outcome => outcome);
 }
 
 function parseOperationStep(context: ParserContext, line: SourceLine, body: SpecificationBody): boolean {

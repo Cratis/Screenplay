@@ -201,7 +201,7 @@ Workspace and catalog revisions, expected nodes, preview and explicit acceptance
 
 ## Persona specification callers
 
-`declaration-details` for `kind: "Persona"`, `view: "caller"` returns `caller`, policy `contributions` (kind, value, optional claim type, policy and location), and `refusal`. The caller is always authenticated. Refusal carries a policy, location and reason: `negation`, `nonLiteralClaim`, `roleClaim`, `opaqueImplementation`, `unresolvedPolicy` or `noPolicies`. A required role-URI claim refuses synthesis; an `or` skips alternatives requiring it. See [persona callers](../personas.md#persona-callers-in-specifications).
+`declaration-details` for `kind: "Persona"`, `view: "caller"` returns `caller`, policy `contributions` (kind, value, optional claim type, policy and location), and `refusal`. The caller is always authenticated. Refusal carries a policy, location and reason: `negation`, `nonLiteralClaim`, `roleClaim`, `opaqueImplementation`, `unresolvedPolicy` or `noPolicies`. `negation` covers a `not` over anything but roles, and a role that is both needed and excluded. A required role-URI claim refuses synthesis; an `or` skips alternatives requiring it. See [persona callers](../personas.md#persona-callers-in-specifications).
 
 `find-fixtures` reports `role: "givenCaller"`, `origin: "persona"`, and the supplying `persona` and `policy` for synthesized caller atoms. `find-references` and rename index `given caller as` as a persona reference. `diagnostics` accepts `checks: "personas"` for opt-in coverage warnings and ambiguity information; it never runs this check implicitly.
 
@@ -221,7 +221,7 @@ Use `kind: "Example"` with `search-declarations`, `declaration-details`, `find-r
 
 `read-workspace` offers `event-sources`, `event-streams`, `event-source-details`, `event-stream-details` `command-routes` and the paged `event-source-diagnostics` evidence view. Supply `expectedRevision`; continuation pages also pin `expectedCatalogRevision`. Detail views require the exact `authoringKey` from the matching kind's inventory. Keys include application, kind, full owner path and name; physical handles remain separate. Duplicate sources make every child owner ambiguous, even if one duplicate alone declares that child. Detail requests return typed refusal rather than selecting a survivor. The physical inventory retains partial declarations and route candidates from errorful files without granting write eligibility. `inventoryComplete` and authoring diagnostics disclose incomplete parsed extent; otherwise noncolliding ownership is `incomplete`, not falsely `unique`, and confident details refuse with `IncompleteSource`. Parser/import and whole-assembly diagnostics are retained. Unresolved import placement is reported without an authoritative owner or key.
 
-Detail pages use `detailShape: "compact-header-v1"`. The first `declaration` item is a compact header, not a full `syntax` subtree. Sources include `streamCount`; subsequent `stream` items page children in their physical parent's authored order. Use `fullSyntax` to request full content separately through `read-ast`. `metadata` reports UTF-8 `idBytes` and `descriptionBytes`; values above 4096 bytes are omitted explicitly, not shortened. Follow `originalSource` to `read-document` byte pages for those exact values. Source inventory pages are bounded by both item count and serialized bytes, so `nextOffset` can advance by fewer than `limit` items. An oversized single identity item refuses with an actionable byte-read alternative; reducing the item count cannot shrink that item.
+Detail pages use `detailShape: "compact-header-v1"`. The first `declaration` item is a compact header, not a full `syntax` subtree. Sources include `streamCount`; subsequent `stream` items page children in their physical parent's authored order. A stream that declares a [prefix](../event-sources.md#stream-id-prefixes) also carries `streamIdPrefix` in its declaration summary. Use `fullSyntax` to request full content separately through `read-ast`. `metadata` reports UTF-8 `idBytes` and `descriptionBytes`; values above 4096 bytes are omitted explicitly, not shortened. Follow `originalSource` to `read-document` byte pages for those exact values. Source inventory pages are bounded by both item count and serialized bytes, so `nextOffset` can advance by fewer than `limit` items. An oversized single identity item refuses with an actionable byte-read alternative; reducing the item count cannot shrink that item.
 
 Generic source details, source dependencies and editor navigation use the same source-only physical confidence as the inventories. Unresolved placement candidates are not discarded before checking duplicate parents. Unknown root extent refuses confident selection even when one surviving declaration is readable; nonrouting event and operation resolution keeps its existing rules. `confidenceReasons` explains source inventory ownership, and reference edges expose `sourceConfidenceReasons`.
 
@@ -272,7 +272,7 @@ Event sources, streams and direct-property/literal command routes are admitted b
 executable semantic model **v8**. Property paths remain unadmitted (`PLAY0268`), and file/inline handler commands require a constrained implementation attachment (`PLAY0800`); generated route sources fail binding with `PLAY0273`. `EventSource` declarations have application addresses;
 `EventStream` addresses include their physical source owner (for example,
 `Account.Transactions`). Command, specification and slice readiness lists every unadmitted feature when
-property-path routes, operations ([#301](https://github.com/Cratis/Screenplay/issues/301)), unadmitted handlers or exact numbers ([#285](https://github.com/Cratis/Screenplay/issues/285)) are present,
+property-path routes, operations ([#301](https://github.com/Cratis/Screenplay/issues/301)), computed query fields ([#1600](https://github.com/Cratis/Screenplay/issues/1600)), unadmitted handlers or exact numbers ([#285](https://github.com/Cratis/Screenplay/issues/285)) are present,
 including dependencies on referenced commands. Generated values and responses are admitted from ESM v7, generated concept rules from v20, and structured generator extensions from v21; these are not listed as unadmitted. Exact numeric mode affects readiness across the application. `syntaxOnly` is a boolean;
 `executionReadiness` is a nullable string that names each unadmitted feature and, where available, its tracking issue.
 Ambiguous route/property syntax remains blocking; readiness never selects a route. Summary adds `describedCommandCount` and `describedCommandReadiness`: pending command handlers with unconditional `produces` are admitted by ESM v23, but reaching a body is Unsupported (`ImplementationBody`) in reference execution. `syntax-schema` describes this result-contract v1 rule, information `PLAY0695`, binding errors `PLAY0696` (no productions) / `PLAY0697` (conditional cardinality), and the need for explicit v23 consumer admission. File/inline handlers require a constrained implementation attachment (`PLAY0800`).
@@ -1058,7 +1058,7 @@ and `page` (`revision`, `totalBytes`, decoded-byte `offset`, `byteCount`,
 `bytesBase64`, `nextOffset`). `limit` is decoded bytes, 1–196608 (default 49152)
 for this view; other workspace views use 1–200 items (default 50).
 `expectedModelRevision` applies only to `executable-model`; `expectedAttachmentManifestRevision` applies only to `executable-model` and `implementation-requirements`. Other views ignore these arguments, and `implementation-requirements` ignores `expectedModelRevision`.
-`screens: true` admits the model's screens to the paged model as ESM v42 (see [UI contract](../ui-contract.md#screens-in-the-executable-model)); it applies only to `executable-model`, and pass it on every page so the pinned `modelRevision` stays the same. A screen reference the executable model does not hold refuses the call with `ScreensRefused` and the reasons.
+`screens: true` admits the model's screens to the paged model (see [UI contract](../ui-contract.md#screens-in-the-executable-model)). Admitted screens require at least ESM v42, or a later version when a screen needs one. Admission can raise the model's version but never lowers it, and a model without screens is unchanged. The argument applies only to `executable-model`. Pass it on every page so the pinned `modelRevision` stays the same. A screen reference the executable model does not hold refuses the call with `ScreensRefused` and the reasons.
 Decode each `bytesBase64` page and concatenate in offset order until `nextOffset`
 is null. For every subsequent page pass `expectedRevision`,
 `expectedModelRevision` and `expectedAttachmentManifestRevision` from the first
@@ -1090,6 +1090,14 @@ screen, exactly what `UiContractJson.Write(UiContractBuilder.For(workspace))` an
 `screenplay export --format ui` write. It needs only the sources: without an
 executable model it is still available, with `modelRevision: null` and no
 identities or routes inside.
+
+`ui-contract` and `executable-model` with `screens: true` report
+[behavior the export leaves out](../ui-contract.md#behavior-the-export-leaves-out).
+Every byte page has `undescribedBehaviorCount`. The first page also has
+`undescribedBehaviors`, an array with the owner kind and path, behavior name
+(if named), trigger, command and screen targets, and source location. The array
+is empty when nothing is reported. These fields are outside `page` and do not
+change the bytes it contains.
 
 A screen that places an extension component (`component <System>.<Component>`)
 carries it in the Scene layer with what the restored contract says about it, and
@@ -1127,6 +1135,10 @@ no open workspace. Its `structuredContent` identifies
 `repairContractVersion: 1` and the same assembly `serverVersion` as `initialize`.
 The [narrow response schema](https://github.com/Cratis/Screenplay/blob/main/Documentation/screenplay/mcp/repair-capabilities-v1.schema.json) covers capabilities,
 evidence metadata and the failure discriminator, not every MCP feature.
+
+`PLAY1276` has no repair capability. Removing the parameter or opening a screen instead is the author's choice.
+
+`PLAY1264` has no repair capability. Moving or removing `include unmatched joins` requires a decision about which instances should receive the mappings.
 
 `PLAY0787` offers a canonical-formatting repair from an exact deprecated Studio text-rule pattern to the equivalent ordinal literal comparison, preserving the rule's message and severity. Discovery is read-only; review the revision-bound proposal before explicit apply.
 

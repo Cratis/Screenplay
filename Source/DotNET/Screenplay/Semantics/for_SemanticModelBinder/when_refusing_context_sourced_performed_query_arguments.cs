@@ -13,7 +13,7 @@ public class when_refusing_context_sourced_performed_query_arguments : given.a_s
           feature Invoices
             slice StateView InvoiceFigures
               readmodel InvoiceFigures
-                invoiceId String
+                invoiceId String key
                 name String
               query NamedFigures => InvoiceFigures[]
         """;
@@ -22,6 +22,9 @@ public class when_refusing_context_sourced_performed_query_arguments : given.a_s
     [InlineData("by name String from $context.identity", 8)]
     [InlineData("by\n          name String from $context.identity", 9)]
     [InlineData("filter name String from $context.identity", 8)]
+    [InlineData("by name String from $identity.userName", 8)]
+    [InlineData("by\n          name String from $identity.id\n          invoiceId String", 9)]
+    [InlineData("filter name String from $identity.userName", 8)]
     void should_refuse_the_context_sourced_argument_instead_of_dropping_it(string argument, int line)
     {
         var result = Bind(Declarations + "\n        " + argument + "\n        performer\n          file Queries/NamedFigures.cs");

@@ -160,8 +160,13 @@ internal sealed partial class McpWorkspaces
         return properties;
     }
 
-    Dictionary<string, object?> WithReleaseBaselineStatus(object value, byte[]? persisted)
+    Dictionary<string, object?> WithReleaseBaselineStatus(object value, byte[]? persisted, string? pendingReason)
     {
+        if (pendingReason is not null)
+        {
+            return WithUnavailableReleaseComparison(value, persisted, "RecoveryRequired", pendingReason);
+        }
+
         var workspace = _workspace;
         if (workspace is null)
         {
@@ -171,13 +176,18 @@ internal sealed partial class McpWorkspaces
             }
             catch (Exception exception) when (exception is McpFailure or IOException or UnauthorizedAccessException)
             {
-                var baseline = ReadBaselinePlan(NotesApplication(persisted)).Read;
-                var properties = JsonSerializer.SerializeToElement(value, McpJson.Options).EnumerateObject().ToDictionary(property => property.Name, property => (object?)property.Value, StringComparer.Ordinal);
-                properties["releaseBaseline"] = DescribeBaseline(baseline, new(null, [], "ModelDoesNotBind", exception.Message));
-                return properties;
+                return WithUnavailableReleaseComparison(value, persisted, "ModelDoesNotBind", exception.Message);
             }
         }
         return WithReleaseBaselineStatus(value, workspace);
+    }
+
+    Dictionary<string, object?> WithUnavailableReleaseComparison(object value, byte[]? persisted, string failureKind, string reason)
+    {
+        var baseline = ReadBaselinePlan(NotesApplication(persisted)).Read;
+        var properties = JsonSerializer.SerializeToElement(value, McpJson.Options).EnumerateObject().ToDictionary(property => property.Name, property => (object?)property.Value, StringComparer.Ordinal);
+        properties["releaseBaseline"] = DescribeBaseline(baseline, new(null, [], failureKind, reason));
+        return properties;
     }
 
     sealed record BaselinePlan(byte[]? Bytes, ReleaseBaselineRead Read);

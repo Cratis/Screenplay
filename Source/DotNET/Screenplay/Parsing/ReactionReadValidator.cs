@@ -75,7 +75,7 @@ internal sealed class ReactionReadValidator(ReactionTriggerSyntax trigger, HashS
 
     void ReportReadModel(ReadsSyntax read)
     {
-        if (ConceptSyntax.PrimitiveTypes.Contains(read.ReadModel))
+        if (PrimitiveNames.Reserved.Contains(read.ReadModel))
         {
             context.Warning(
                 DiagnosticCodes.AmbiguousReactionReadsValue,

@@ -32,6 +32,39 @@ public partial class ScreenplayPrinter
         _ => $"given {answer.Ability} returns"
     };
 
+    void WriteScenario(ScreenplayWriter writer, ScenarioSyntax scenario)
+    {
+        using var anchor = writer.Anchor(scenario);
+        writer.Line($"scenario {scenario.Name}");
+        using (writer.Indent())
+        {
+            WriteDescription(writer, scenario.Description, scenario);
+            WriteSpecificationCaller(writer, scenario.Given);
+            WriteSpecificationGivens(writer, scenario.Given);
+            WriteSpecificationGivenInputs(writer, scenario.Given);
+            foreach (var step in scenario.Steps)
+            {
+                WriteScenarioStep(writer, step);
+            }
+        }
+    }
+
+    void WriteScenarioStep(ScreenplayWriter writer, ScenarioStepSyntax step)
+    {
+        using var anchor = writer.Anchor(step);
+        writer.Line($"step {step.Name}");
+        using (writer.Indent())
+        {
+            WriteSpecificationCaller(writer, step.Body);
+            WriteSpecificationWhenCommand(writer, step.Body.When);
+            WriteSpecificationWhenDelivery(writer, step.Body);
+            WriteSpecificationWhenSignals(writer, step.Body);
+            WriteSpecificationOutcomes(writer, step.Body);
+            WriteSpecificationAssertions(writer, step.Body);
+            WriteSpecificationFollowUps(writer, step.Body);
+        }
+    }
+
     void WriteSpecification(ScreenplayWriter writer, SpecificationSyntax specification)
     {
         using var anchor = writer.Anchor(specification);

@@ -160,7 +160,7 @@ export abstract class ValueSyntaxWalker extends InteractionSyntaxWalker {
 
     visitAuthorize(syntax: AuthorizeSyntax): void {
         this.visitNode(syntax);
-        syntax.mappings?.forEach(mapping => this.visitNode(mapping));
+        if (!hasOwnedMappings(syntax.requirement)) syntax.mappings?.forEach(mapping => this.visitNode(mapping));
         this.visitPolicyRequirement(syntax.requirement);
     }
 
@@ -169,6 +169,8 @@ export abstract class ValueSyntaxWalker extends InteractionSyntaxWalker {
         if (syntax.kind === 'LogicalPolicyRequirementSyntax') {
             this.visitPolicyRequirement(syntax.left);
             this.visitPolicyRequirement(syntax.right);
+        } else {
+            syntax.mappings?.forEach(mapping => this.visitNode(mapping));
         }
     }
 
@@ -184,4 +186,10 @@ export abstract class ValueSyntaxWalker extends InteractionSyntaxWalker {
         syntax.byParts?.forEach(part => this.visitPropertyMapping(part));
         if (syntax.stream != null) this.visitCommandStream(syntax.stream);
     }
+}
+
+function hasOwnedMappings(requirement: PolicyRequirementSyntax): boolean {
+    return requirement.kind === 'PolicyReferenceSyntax'
+        ? requirement.mappings != null
+        : hasOwnedMappings(requirement.left) || hasOwnedMappings(requirement.right);
 }

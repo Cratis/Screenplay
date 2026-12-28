@@ -1,6 +1,53 @@
 {
     "description": "Guarded syntax-only fixtures use an external data shape so subject validation stays unknown. Invalid documents and the diagnostics both compilers report for them, as <code>@<line> in the order reported. The TypeScript compiler is held to it by Conformance/for_Conformance/when_holding_the_compilers_to_the_diagnostic_vectors and the C# compiler by Syntax/Serialization/for_SyntaxJson/when_holding_the_typescript_compiler_to_its_diagnostics. Each case only exercises what the TypeScript compiler reads; the constructs it skips are reported by the C# compiler alone. Cases with validate: true run C# Compile rather than Parse to include validation; TypeScript parse includes these checks.",
     "cases": [
+        {
+            "name": "An observable performer query cannot declare its own availability",
+            "source": [],
+            "files": {
+                "catalog.play": [
+                    "audience Preview",
+                    "audience Paused",
+                    "module Catalog",
+                    "  available for Preview",
+                    "  feature Inventory",
+                    "    available for Preview",
+                    "    slice StateView Browse",
+                    "      available for Preview",
+                    "      readmodel Product",
+                    "        name String",
+                    "      query ListProducts => observable Product[]",
+                    "        available for Preview",
+                    "        available for not Paused",
+                    "        performer",
+                    "          ```csharp",
+                    "          return products;",
+                    "          ```",
+                    "      query ListAllProducts => Product[]",
+                    "        performer",
+                    "          file Queries/ListAllProducts.cs",
+                    "      query FindProducts => Product[]",
+                    "        available for not Paused"
+                ]
+            },
+            "diagnostics": ["PLAY1263@12"],
+            "messages": ["Query 'ListProducts' cannot declare 'available' with a performer. Put 'available' on the enclosing slice, or answer the query without a performer."],
+            "severities": ["error"],
+            "locations": ["catalog.play:12:9"]
+        },
+        {
+            "name": "A snapshot performer query cannot declare its own availability",
+            "validate": true,
+            "source": ["audience Paused", "module Catalog", "  feature Inventory", "    slice StateView Browse", "      readmodel Product", "        name String", "      query ListProducts => Product[]", "        performer", "          file Queries/ListProducts.cs", "        available for not Paused"],
+            "diagnostics": ["PLAY1263@10"],
+            "messages": ["Query 'ListProducts' cannot declare 'available' with a performer. Put 'available' on the enclosing slice, or answer the query without a performer."],
+            "severities": ["error"],
+            "locations": [":10:9"]
+        },
+        {"name":"A navigation parameter does not feed the destination key","validate":true,"source":["module M","  feature F","    slice StateView S","      readmodel Row","        recordId String key","      query Find => Row optional","        by recordId String","      screen Details","        data Row via query Find by recordId","      screen List","        navigate to Details by id"],"diagnostics":["PLAY1265@11"],"messages":["Navigation to 'Details' supplies 'id', but the target screen is keyed by 'recordId'"],"severities":["warning"],"locations":[":11:9"]},
+        {"name":"A table selection needs the shown screen key on its row","validate":true,"source":["module Catalog","  screen template SplitView","    category Lists","    list","    detail","","  form EditProduct for Edit","    populate via query FindProduct by productCode","","  feature Products","    slice StateChange Editing","      command Edit","        sku String","","    slice StateView Browsing","      readmodel ProductRow","        number String","      readmodel ProductDetails","        sku String key","      readmodel Parts","        family String key","        member String key","      readmodel Implicit","        title String","      query Browse => ProductRow[]","      query FindProduct => ProductDetails optional","        by sku String","      query Search => ProductDetails[]","        filter prefix String","      query ImplicitLookup => Implicit optional","      query PerformedLookup => ProductDetails[]","        performer","          file query.cs","      query PartByKey => Parts optional","        by","          family String","          member String","      screen ProductList","        data ProductRow[] via query Browse","        template SplitView","          list","            table ProductRow","              column number","          detail","            show Details by sku from ProductRow.selection","      screen Details","        data ProductDetails via query FindProduct by sku"],"diagnostics":["PLAY1266@45","PLAY1267@8"],"messages":["Cannot show 'Details' by 'sku' from 'ProductRow.selection': row type 'ProductRow' has no property 'sku' - add the field to 'ProductRow' or key the shown screen by a field the row has","Lookup by 'productCode' does not name an argument of query 'FindProduct' or a key property of 'ProductDetails' - use a query parameter or the read-model key"],"severities":["warning","warning"],"locations":[":45:13",":8:5"]},
+        {"name":"A screen lookup must name a known query argument or read-model key","validate":true,"source":["module Catalog","  feature Products","    slice StateView Browsing","      readmodel ProductDetails","        sku String key","      query FindProduct => ProductDetails optional","        by sku String","      screen MistypedLookup","        data ProductDetails via query FindProduct by productCode"],"diagnostics":["PLAY1267@9"],"messages":["Lookup by 'productCode' does not name an argument of query 'FindProduct' or a key property of 'ProductDetails' - use a query parameter or the read-model key"],"severities":["warning"],"locations":[":9:9"]},
+        {"name":"A scalar screen lookup on a composite key is already diagnosed","validate":true,"source":["module Catalog","  screen template SplitView","    category Lists","    list","    detail","","  feature Products","    slice StateChange Editing","      command Edit","        sku String","","    slice StateView Browsing","      readmodel ProductRow","        number String","      readmodel ProductDetails","        sku String key","      readmodel Parts","        family String key","        member String key","      readmodel Implicit","        title String","      query Browse => ProductRow[]","      query FindProduct => ProductDetails optional","        by sku String","      query Search => ProductDetails[]","        filter prefix String","      query ImplicitLookup => Implicit optional","      query PerformedLookup => ProductDetails[]","        performer","          file query.cs","      query PartByKey => Parts optional","        by","          family String","          member String","      screen Composite","        data Parts via query PartByKey by externalId"],"diagnostics":["PLAY0661@36"],"severities":["error"],"locations":[":36:9"]},
         {"name":"Scoped key diagnostics visit queries, reads, specification states, absences, and screens in that order","validate":true,"source":["module M","  feature F","    slice StateView S","      readmodel Row","        resourceId String key","        period Int key","      command Change","        resourceId String","        reads Row by resourceId","      screen Details","        data Row via query Find by resourceId","      query Find => Row optional","        by resourceId Int","      specification Existing","        given readmodel Row","          resourceId = \"r\"","        when query Find","          resourceId = 1","        then no result","      specification Missing","        then no readmodel Row for","          extra = \"r\"","          resourceId = \"r\""],"diagnostics":["PLAY0283@9","PLAY0661@12","PLAY0662@13","PLAY0661@9","PLAY0351@15","PLAY0661@21","PLAY0662@21","PLAY0661@11"],"messages":["Command 'Change' reads 'Row' by 'resourceId' of type 'String', which no declared query of that view accepts as its key","Read-model lookup is missing key parts: period.","Query key part 'resourceId' must name a key property with its required compatible type.","Read-model lookup is missing key parts: period.","Specification read model 'Row' must state key part 'period' in this block.","Read-model lookup is missing key parts: period.","Unknown key part 'extra'.","Read-model lookup is missing key parts: period."],"severities":["error","error","error","error","error","error","error","error"],"locations":[":9:9",":12:7",":13:9",":9:9",":15:9",":21:9",":21:9",":11:9"]},
         {"name":"Complete reads use required nested properties of the declared types","validate":true,"source":["type Input","  period Int","module M","  feature F","    slice StateView S","      readmodel Row","        resourceId String key","        period Int key","      command Change","        resourceId String","        input Input","        reads Row","          by","            period = input.period","            resourceId = resourceId"],"diagnostics":[],"messages":[],"severities":[],"locations":[]},
         {"name":"Reads cannot use literals or paths through optional records","validate":true,"source":["type Input","  period Int","module M","  feature F","    slice StateView S","      readmodel Row","        resourceId String key","        period Int key","      command Change","        input Input optional","        reads Row","          by","            period = input.period","            resourceId = \"r\""],"diagnostics":["PLAY0662@13","PLAY0662@14"],"messages":["Read key part 'period' requires a required, noncollection property path of the key part's type, not a literal or unknown part.","Read key part 'resourceId' requires a required, noncollection property path of the key part's type, not a literal or unknown part."],"severities":["error","error"],"locations":[":13:13",":14:13"]},
@@ -41,6 +88,9 @@
         { "name": "Malformed behavior argument on a module", "source": ["behavior B", "  on load", "    navigate back", "module M", "  uses B", "    lonely"], "diagnostics": ["PLAY0323@6"], "messages": ["Invalid argument 'lonely' for behavior 'B' - expected '<parameter> <value>'"], "locations": [":6:5"], "severities": ["error"] },
         { "name": "Interval floor on a form and a screen", "validate": true, "source": ["module M", "  form Editor for Save", "    on interval 1 second", "      notify info \"Ready\"", "  feature F", "    slice StateChange S", "      command Save", "screen Home", "  on interval 05 seconds", "    notify info \"Ready\"", "  on interval 24856 days", "    navigate back"], "diagnostics": ["PLAY0325@3", "PLAY0325@11", "PLAY1164@8"], "messages": ["An interval of 1 second is below the 5 second floor - a client cannot usefully honour it", "An interval of 24856 days is below the 5 second floor - a client cannot usefully honour it", "Screen 'Home' is not adopted by any slice - it is design-only until a slice adds 'uses screen Home'"], "locations": [":3:5", ":11:3", ":8:1"], "severities": ["warning", "warning", "information"] },
         {"name":"A command cannot produce the asserted value from its stated inputs","validate":true,"source":["module Recording","  feature Entries","    slice Automation Record","      command RecordEntry","        note String","        produces EntryRecorded","          note = note","      event EntryRecorded","        note String","      specification RecordsTheAuthoredNote","        when RecordEntry","          note = \"authored\"","        then EntryRecorded","          note = \"different\""],"diagnostics":["PLAY0285@13"],"severities":["error"],"locations":[":13:9"],"messages":["Specification outcome 'EntryRecorded' cannot be produced by 'RecordEntry' from the stated 'when' values under its declared mappings"]},
+        {"name":"An omitted optional value cannot satisfy a presence test","validate":true,"source":["module Recording","  feature Entries","    slice Automation Record","      command AddNote","        id String","        note String optional","        produces when note != null","          NoteRecorded","            id = id","      event NoteRecorded","        id String","      specification RecordsTheNote","        when AddNote","          id = \"one\"","        then NoteRecorded","          id = \"one\""],"diagnostics":["PLAY0285@15"],"severities":["error"],"locations":[":15:9"],"messages":["Specification outcome 'NoteRecorded' cannot be produced by 'AddNote' from the stated 'when' values under its declared mappings"]},
+        {"name":"An omitted optional value satisfies an absence test","validate":true,"source":["module Recording","  feature Entries","    slice Automation Record","      command AddNote","        id String","        note String optional","        produces when note == null","          NoteRecorded","            id = id","      event NoteRecorded","        id String","      specification RecordsTheNote","        when AddNote","          id = \"one\"","        then NoteRecorded","          id = \"one\""],"diagnostics":[],"severities":[],"locations":[],"messages":[]},
+        {"name":"A null case value cannot satisfy a presence test","validate":true,"source":["module Recording","  feature Entries","    slice Automation Record","      command AddNote","        id String","        note String optional","        produces when note != null","          NoteRecorded","            id = id","      event NoteRecorded","        id String","      specification RecordsTheNote","        parameter note String optional","        case Given note = \"text\"","        case Absent note = null","        when AddNote","          id = \"one\"","          note = case.note","        then NoteRecorded","          id = \"one\""],"diagnostics":["PLAY0285@19"],"severities":["error"],"locations":[":19:9"],"messages":["Specification outcome 'NoteRecorded' cannot be produced by 'AddNote' from the stated 'when' values under its declared mappings"]},
         {"name":"A command cannot produce the asserted value from its stated inputs — near miss","validate":true,"source":["module Recording","  feature Entries","    slice Automation Record","      command RecordEntry","        note String","        produces EntryRecorded","          note = note","      event EntryRecorded","        note String","      specification RecordsTheAuthoredNote","        when RecordEntry","          note = \"authored\"","        then EntryRecorded","          note = \"authored\""],"diagnostics":[]},
         {"name":"A specification cannot claim an invocation made only in another slice","validate":true,"source":["module Entries","  feature Recording","    slice Automation First","      command RecordEntry","        produces EntryRecorded","      event EntryRecorded","      specification RecordsAnEntry","        when append Requested","        then invokes RecordEntry","    slice Automation Second","      event Requested","      reaction Recording","        when Requested","          invokes RecordEntry"],"diagnostics":["PLAY0816@9"],"severities":["error"],"locations":[":9:9"],"messages":["Specification 'RecordsAnEntry' states 'then invokes RecordEntry', but no reaction of its slice 'First' invokes 'RecordEntry'"]},
         {"name":"A specification cannot claim an invocation made only in another slice — near miss","validate":true,"source":["module Entries","  feature Recording","    slice Automation First","      command RecordEntry","        produces EntryRecorded","      event EntryRecorded","      specification RecordsAnEntry","        when append Requested","        then invokes RecordEntry","      event Requested","      reaction Recording","        when Requested","          invokes RecordEntry"],"diagnostics":[]},
@@ -522,6 +572,21 @@
             "name": "Caller fixture: duplicate user name is refused",
             "source": ["module M", "  feature F", "    slice StateView S", "      specification Reading", "        given caller", "          authenticated", "          userName \"alice\"", "          userName \"bob\""],
             "diagnostics": ["PLAY0386@8"]
+        },
+        {
+            "name": "An all block in children cannot include unmatched joins",
+            "source": ["module Billing", "  feature Activity", "    slice StateView Audit", "      projection Audit", "        children entries identified by id", "          all", "            include unmatched joins"],
+            "diagnostics": ["PLAY1264@7"]
+        },
+        {
+            "name": "An all block in a nested object cannot include unmatched joins",
+            "source": ["module Billing", "  feature Activity", "    slice StateView Audit", "      projection Audit", "        nested detail", "          all", "            include unmatched joins", "          from SomeEvent", "            amount = value"],
+            "diagnostics": ["PLAY1264@7"]
+        },
+        {
+            "name": "A root all block includes unmatched joins only once",
+            "source": ["module Billing", "  feature Activity", "    slice StateView Audit", "      projection Audit", "        all", "          include unmatched joins", "          include unmatched joins"],
+            "diagnostics": ["PLAY1264@7"]
         },
         {
             "name": "Update-only projection handler: inline payload key required",
@@ -1575,6 +1640,9 @@
         { "name": "Identity built-ins cannot be redeclared", "validate": true, "source": ["identity", "  id String from claim \"id\""], "diagnostics": ["PLAY0640@2"] },
         { "name": "Identity query references resolve", "validate": true, "source": ["identity", "  department String from query Missing by $identity.id"], "diagnostics": ["PLAY0641@2"] },
         { "name": "Identity query sources require by", "source": ["identity", "  department String from query Missing"], "diagnostics": ["PLAY0643@2"] },
+        { "name": "A performer query cannot source a single key from identity", "bind": true, "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceFigures", "      readmodel InvoiceFigures", "        invoiceId String key", "        name String", "      query NamedFigures => InvoiceFigures[]", "        by name String from $identity.userName", "        performer", "          file Queries/NamedFigures.cs"], "diagnostics": ["PLAY0810@8"], "severities": ["error"], "arguments": [{ "query": { "kind": "text", "value": "NamedFigures" }, "argument": { "kind": "text", "value": "name" } }] },
+        { "name": "A performer query cannot source a composite key part from identity", "bind": true, "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceFigures", "      readmodel InvoiceFigures", "        invoiceId String key", "        name String", "      query NamedFigures => InvoiceFigures[]", "        by", "          name String from $identity.id", "          invoiceId String", "        performer", "          file Queries/NamedFigures.cs"], "diagnostics": ["PLAY0810@9"], "severities": ["error"] },
+        { "name": "A performer query cannot source a filter from identity", "bind": true, "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceFigures", "      readmodel InvoiceFigures", "        invoiceId String key", "        name String", "      query NamedFigures => InvoiceFigures[]", "        performer", "          file Queries/NamedFigures.cs", "        filter name String from $identity.userName"], "diagnostics": ["PLAY0810@10"], "severities": ["error"] },
         { "name": "A policy cannot read a declared identity detail", "validate": true, "source": ["policy P", "  require claim \"department\" matches $identity.department", "identity", "  department String from claim \"department\""], "diagnostics": ["PLAY1237@2"], "severities": ["error"], "arguments": [{ "detail": { "kind": "text", "value": "department" }, "position": { "kind": "text", "value": "a policy" } }] },
         { "name": "A fixed row filter cannot read an identity detail", "validate": true, "source": ["identity", "  department String from claim \"department\"", "module M", "  feature F", "    slice StateView S", "      readmodel Person", "        department String", "      query People => Person[]", "        filter department == $identity.department"], "diagnostics": ["PLAY1237@9", "PLAY1208@9"] },
         { "name": "An availability declaration cannot read an identity detail", "validate": true, "source": ["identity", "  department String from claim \"department\"", "availability Departments", "  when $identity.department == \"Finance\""], "diagnostics": ["PLAY1237@4"] },
@@ -6579,6 +6647,30 @@
                 "PLAY0386@6"
             ]
         },
+        {"name": "Result assertions require an acting query", "validate": true, "source": ["module Billing", "  feature Invoices", "    slice StateView Lookup", "      readmodel Invoice", "        number String", "      query GetInvoice => Invoice optional", "        by number String", "      specification Find", "        then result", "          number = \"A\"", "        then no result"], "diagnostics": ["PLAY0465@9", "PLAY0465@11"], "messages": ["A query result is asserted without 'when query' - perform the query first, or assert it with 'then query'", "A query result is asserted without 'when query' - perform the query first, or assert it with 'then query'"], "locations": [":9:9", ":11:9"], "severities": ["error", "error"], "arguments": [{}, {}]},
+        {"name": "A query assertion can name its query without an acting query", "validate": true, "source": ["module Billing", "  feature Invoices", "    slice StateView Lookup", "      readmodel Invoice", "        number String", "      query GetInvoice => Invoice optional", "        by number String", "      specification Find", "        then query GetInvoice", "          arguments", "            number = \"A\"", "          result", "            number = \"A\""], "diagnostics": []},
+        {"name": "An acting query in a specification requires an outcome", "validate": true, "source": ["module Billing", "  feature Invoices", "    slice StateView Lookup", "      readmodel Invoice", "        number String", "      query GetInvoice => Invoice optional", "        by number String", "      specification Find", "        when query GetInvoice", "          number = \"A\""], "diagnostics": ["PLAY0465@9"], "messages": ["'when query GetInvoice' asserts nothing - add 'then result', 'then no result' or 'then denied'"], "locations": [":9:9"], "severities": ["error"], "arguments": [{}]},
+        {"name": "An acting query may assert an explicit no result", "validate": true, "source": ["module Billing", "  feature Invoices", "    slice StateView Lookup", "      readmodel Invoice", "        number String", "      query GetInvoice => Invoice optional", "        by number String", "      specification Find", "        when query GetInvoice", "          number = \"A\"", "        then no result"], "diagnostics": []},
+        {"name": "An acting query cannot assert both a result and no result", "validate": true, "source": ["module Billing", "  feature Invoices", "    slice StateView Lookup", "      readmodel Invoice", "        number String", "      query GetInvoice => Invoice optional", "        by number String", "      specification Find", "        when query GetInvoice", "          number = \"A\"", "        then result", "          number = \"A\"", "        then no result"], "diagnostics": ["PLAY0465@13"], "messages": ["A query cannot both return results and return nothing"], "locations": [":13:9"], "severities": ["error"], "arguments": [{}]},
+        {"name": "An acting query may assert a result by itself", "validate": true, "source": ["module Billing", "  feature Invoices", "    slice StateView Lookup", "      readmodel Invoice", "        number String", "      query GetInvoice => Invoice optional", "        by number String", "      specification Find", "        when query GetInvoice", "          number = \"A\"", "        then result", "          number = \"A\""], "diagnostics": []},
+        {"name": "An acting query reports undeclared arguments after outcome validation", "validate": true, "source": ["module Billing", "  feature Invoices", "    slice StateView Lookup", "      readmodel Invoice", "        number String", "      query GetInvoice => Invoice optional", "        by number String", "      specification Find", "        when query GetInvoice", "          code = \"A\""], "diagnostics": ["PLAY0465@9", "PLAY0468@10"], "messages": ["'when query GetInvoice' asserts nothing - add 'then result', 'then no result' or 'then denied'", "Query 'GetInvoice' takes no argument 'code' - its parameters are 'number'"], "locations": [":9:9", ":10:11"], "severities": ["error", "error"], "arguments": [{}, {"query": {"kind": "text", "value": "GetInvoice"}, "argument": {"kind": "text", "value": "code"}}]},
+        {"name": "Application validation leaves a missing keyed argument to executable binding", "validate": true, "source": ["module Billing", "  feature Invoices", "    slice StateView Lookup", "      readmodel Invoice", "        number String", "      query GetInvoice => Invoice optional", "        by number String", "      specification Find", "        when query GetInvoice", "        then no result"], "diagnostics": []},
+        {"name": "An acting query accepts the declared key and filter arguments", "validate": true, "source": ["module Billing", "  feature Invoices", "    slice StateView Lookup", "      readmodel Invoice", "        number String", "      query GetInvoice => Invoice optional", "        by number String", "        filter status String", "      specification Find", "        when query GetInvoice", "          number = \"A\"", "          status = \"open\"", "        then result", "          number = \"A\""], "diagnostics": []},
+        {"name": "A scenario step validates acting query arguments without requiring an outcome", "validate": true, "source": ["module Billing", "  feature Invoices", "    scenario LookupInvoice", "      step Search", "        when query GetInvoice", "          code = \"A\"", "    slice StateView Lookup", "      readmodel Invoice", "        number String", "      query GetInvoice => Invoice optional", "        by number String"], "diagnostics": ["PLAY0468@6"], "messages": ["Query 'GetInvoice' takes no argument 'code' - its parameters are 'number'"], "locations": [":6:11"], "severities": ["error"], "arguments": [{"query": {"kind": "text", "value": "GetInvoice"}, "argument": {"kind": "text", "value": "code"}}]},
+        {"name": "A scenario step may act without a query outcome", "validate": true, "source": ["module Billing", "  feature Invoices", "    scenario LookupInvoice", "      step Search", "        when query GetInvoice", "          number = \"A\"", "    slice StateView Lookup", "      readmodel Invoice", "        number String", "      query GetInvoice => Invoice optional", "        by number String"], "diagnostics": []},
+        {"name": "A scenario result checkpoint needs an acting query", "validate": true, "source": ["module Billing", "  feature Invoices", "    scenario LookupInvoice", "      step Search", "        when clock \"2026-10-05T08:00:00Z\"", "        then result", "          number = \"A\"", "    slice StateView Lookup", "      readmodel Invoice", "        number String", "      query GetInvoice => Invoice optional", "        by number String"], "diagnostics": ["PLAY0465@6"], "messages": ["A query result is asserted without 'when query' - perform the query first, or assert it with 'then query'"], "locations": [":6:9"], "severities": ["error"], "arguments": [{}]},
+        {"name": "A scenario query result checkpoint may follow an acting query", "validate": true, "source": ["module Billing", "  feature Invoices", "    scenario LookupInvoice", "      step Search", "        when query GetInvoice", "          number = \"A\"", "        then result", "          number = \"A\"", "    slice StateView Lookup", "      readmodel Invoice", "        number String", "      query GetInvoice => Invoice optional", "        by number String"], "diagnostics": []},
+        {"name": "A screen action reports an unknown command and a nearby spelling", "validate": true, "source": ["module Work", "  feature Items", "    slice StateChange Edit", "      command Save", "      screen Details", "        action Savve for screen"], "diagnostics": ["PLAY0195@6"], "messages": ["Unknown command 'Savve' - nothing in scope declares it; did you mean 'Save'?"], "locations": [":6:9"], "severities": ["warning"], "arguments": [{}]},
+        {"name": "Screen actions inside sections and template slots report unknown commands", "validate": true, "source": ["module Work", "  feature Items", "    slice StateChange Edit", "      command Save", "      screen Details", "        section Main", "          action Savve for screen", "        template Card", "          body", "            action Savve for screen"], "diagnostics": ["PLAY0195@7", "PLAY0195@10"], "messages": ["Unknown command 'Savve' - nothing in scope declares it; did you mean 'Save'?", "Unknown command 'Savve' - nothing in scope declares it; did you mean 'Save'?"], "locations": [":7:11", ":10:13"], "severities": ["warning", "warning"], "arguments": [{}, {}]},
+        {"name": "Screen actions inside sections and template slots resolve declared commands", "validate": true, "source": ["module Work", "  feature Items", "    slice StateChange Edit", "      command Save", "      screen Details", "        section Main", "          action Save for screen", "        template Card", "          body", "            action Save for screen"], "diagnostics": []},
+        {"name": "A slice screen action resolves a local command", "validate": true, "source": ["module Work", "  feature Items", "    slice StateChange Edit", "      command Save", "      screen Details", "        action Save for screen"], "diagnostics": []},
+        {"name": "A guarded screen action reports missing alternatives and their fallback in order", "validate": true, "source": ["module Work", "  feature Items", "    slice StateView Edit", "      readmodel Item", "        status String", "      query ItemDetails => Item", "      command Save", "      screen Details", "        data Item via query ItemDetails", "        action \"Choose\"", "          when item.status == \"open\" execute Missing", "          otherwise execute Absent"], "diagnostics": ["PLAY0195@11", "PLAY0195@12"], "messages": ["Unknown command 'Missing' - nothing in scope declares it", "Unknown command 'Absent' - nothing in scope declares it"], "locations": [":11:11", ":12:11"], "severities": ["warning", "warning"], "arguments": [{}, {}]},
+        {"name": "A guarded screen action resolves its alternative and fallback", "validate": true, "source": ["module Work", "  feature Items", "    slice StateView Edit", "      readmodel Item", "        status String", "      query ItemDetails => Item", "      command Save", "      screen Details", "        data Item via query ItemDetails", "        action \"Choose\"", "          when item.status == \"open\" execute Save", "          otherwise execute Save"], "diagnostics": []},
+        {"name": "A free screen resolves from its declaration scope and reports ambiguity, not an unknown command", "validate": true, "source": ["screen Details", "  action Save for screen", "module Work", "  feature Items", "    slice StateChange Edit", "      command Save", "      uses screen Details", "module Other", "  feature Items", "    slice StateChange Edit", "      command Save"], "diagnostics": ["PLAY0198@2"], "messages": ["Ambiguous command 'Save' - it matches 2 declarations equally well (Work.Items.Edit, Other.Items.Edit); qualify it to say which"], "locations": [":2:3"], "severities": ["warning"], "arguments": [{}]},
+        {"name": "A free screen action resolves a fully qualified command", "validate": true, "source": ["screen Details", "  action Work.Items.Edit.Save for screen", "module Work", "  feature Items", "    slice StateChange Edit", "      command Save", "      uses screen Details", "module Other", "  feature Items", "    slice StateChange Edit", "      command Save"], "diagnostics": []},
+        {"name": "A screen action reports a missing command in the declaring file after assembly", "validate": true, "source": [], "files": {"root.play": ["module Work", "  feature Items", "    import \"edit.play\"", "    slice StateView Lookup", "      screen Details", "        action Edit.Unknown for screen"], "edit.play": ["slice StateChange Edit", "  command Save"]}, "roots": ["root.play"], "diagnostics": ["PLAY0195@6"], "messages": ["Unknown command 'Edit.Unknown' - nothing in scope declares it"], "locations": ["root.play:6:9"], "severities": ["warning"], "arguments": [{}]},
+        {"name": "A screen action resolves a command from an imported slice", "validate": true, "source": [], "files": {"root.play": ["module Work", "  feature Items", "    import \"edit.play\"", "    slice StateView Lookup", "      screen Details", "        action Edit.Save for screen"], "edit.play": ["slice StateChange Edit", "  command Save"]}, "roots": ["root.play"], "diagnostics": []},
+        {"name": "Distinct application triggers declare distinct data", "validate": true, "source": ["trigger Signal", "  data", "    status String", "trigger Notification", "  data", "    active Bool"], "diagnostics": []},
         {
             "name": "query rejection conflicts with explicit no result",
             "validate": true,
@@ -6881,7 +6973,7 @@
         "PLAY0008@1"
       ],
       "messages": [
-        "Unknown primitive type 'Boolean' - expected Uuid, String, Int, Decimal, Bool, Date, DateTime or Enum; did you mean 'Bool'?"
+        "Unknown primitive type 'Boolean' - expected Uuid, String, Int, Decimal, Bool, Date, DateTime, Time or Enum; did you mean 'Bool'?"
       ],
       "arguments": [
         {}
@@ -7318,6 +7410,7 @@
         { "name": "Distinct concurrency dimensions", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      command Change", "        amount Int", "        concurrency", "          sourceType Register", "          streamType Ledger", "          streamId Main"], "diagnostics": [] },
         { "name": "Empty concurrency block", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      command Change", "        amount Int", "        concurrency"], "diagnostics": ["PLAY0171@6"], "messages": ["Empty 'concurrency' block - declare at least one of eventSource, sourceType, streamType, streamId or events"], "severities": ["error"], "locations": [":6:9"] },
         { "name": "Malformed read declarations", "source": ["module M", "  feature F", "    slice StateChange S", "      readmodel Row", "        id Int", "      command Change", "        amount Int", "        reads Row as", "        reads Row as reads"], "diagnostics": ["PLAY0175@8", "PLAY0175@9"], "messages": ["Invalid reads declaration 'reads Row as' - expected 'reads <ReadModel> [as <alias>] [by <value>]'", "Invalid reads declaration 'reads Row as reads' - 'reads' cannot be used as a reads alias"], "severities": ["error", "error"], "locations": [":8:9", ":9:9"] },
+        { "name": "Read aliases starting with an uppercase letter", "source": ["module M", "  feature F", "    slice StateChange S", "      readmodel Row", "        id Int", "      command Change", "        amount Int", "        reads Row as Other by amount", "        reads Row as OtherRow message \"No row\"", "        reads Row as By"], "diagnostics": ["PLAY0175@8", "PLAY0175@9", "PLAY0175@10"], "messages": ["Invalid reads declaration 'reads Row as Other by amount' - the alias 'Other' must start with a lowercase letter; write 'other'", "Invalid reads declaration 'reads Row as OtherRow message \"No row\"' - the alias 'OtherRow' must start with a lowercase letter; write 'otherRow'", "Invalid reads declaration 'reads Row as By' - the alias 'By' must start with a lowercase letter"], "severities": ["error", "error", "error"], "locations": [":8:9", ":9:9", ":10:9"] },
         { "name": "Valid aliased read by a declared property", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      readmodel Row", "        id Int", "      command Change", "        amount Int", "        reads Row as state by amount"], "diagnostics": [] },
         { "name": "Read refusal text can contain a Unicode line separator", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      readmodel Row", "        id Int", "      command Change", "        amount Int", "        reads Row message \"No\u2028instance\""], "diagnostics": [] },
         { "name": "Unknown read model and unknown source property", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      command Change", "        amount Int", "        reads Unknown by absent"], "diagnostics": ["PLAY0177@6", "PLAY0178@6"], "messages": ["Unknown read model 'Unknown' - no projection in the document produces it", "Command 'Change' reads 'Unknown' by 'absent', which is not one of its properties"], "severities": ["warning", "warning"], "locations": [":6:9", ":6:9"] },
@@ -7609,6 +7702,15 @@
       "messages": ["Dialog target 'Missing' does not resolve to exactly one screen - name or qualify the target screen", "Screen 'Preview' does not fit dialog", "Screen 'Preview' is not keyed by 'wrong'", "Opening screen 'Preview' as a dialog requires a binding for 'id'", "Screen 'Preview' does not fit dialog", "Screen dialog parameter 'id' is bound more than once"]
     },
     {
+      "name": "The UI contract leaves out parameters a toolbar item passes to a dialog template",
+      "validate": true,
+      "source": ["module M", "  dialog template EditInvoice", "    category Dialog", "    body", "  feature F", "    slice StateView S", "      readmodel Row", "        id Uuid key", "      query All => Row[]", "      screen Browse", "        data Row[] via query All", "        toolbar row", "          item edit dialog EditInvoice", "            parameter id from item.id", "            parameter other from item.id", "          item create dialog EditInvoice"],
+      "diagnostics": ["PLAY1276@14", "PLAY1276@15"],
+      "severities": ["warning", "warning"],
+      "locations": [":14:13", ":15:13"],
+      "messages": ["Parameter 'id' is left out of the UI contract - dialog template 'EditInvoice' declares no key that receives it", "Parameter 'other' is left out of the UI contract - dialog template 'EditInvoice' declares no key that receives it"]
+    },
+    {
       "name": "An adopted dialog detects keys that name different queries",
       "validate": true,
       "source": ["shape Entry", "  id Uuid", "screen Preview", "  fits dialog", "  data Entry as first", "  data Entry as second", "module M", "  feature F", "    slice StateView S", "      readmodel Row", "        id Uuid key", "      query Find => Row optional", "        by id Uuid", "      query FindAgain => Row optional", "        by id Uuid", "      uses screen Preview", "        data first via query Find by id", "        data second via query FindAgain by id", "      screen Browse", "        on click", "          open dialog screen Preview", "            with id from item.id"],
@@ -7761,6 +7863,236 @@
                 ":3:5",
                 ":5:5"
             ]
-        }
+        },
+        {
+            "name": "query-computed-field-malformed",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        dates Date[]", "        issuedAt DateTime", "      query Invoices => InvoiceSummary[]", "        compute daysLate = due to today"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@10"],
+            "messages": ["Expected 'compute <field> = days from <date> to <date>' without an indented body"]
+        },
+        {
+            "name": "query-computed-field-offset",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        dates Date[]", "        issuedAt DateTime", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from due to today + 1 days"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@10"],
+            "messages": ["Expected 'compute <field> = days from <date> to <date>' without an indented body"]
+        },
+        {
+            "name": "query-computed-field-clock-only",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        dates Date[]", "        issuedAt DateTime", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from today to today"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@10"],
+            "messages": ["A computed query field needs at least one Date field; both operands cannot be 'today'"]
+        },
+        {
+            "name": "query-computed-field-missing-field",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        dates Date[]", "        issuedAt DateTime", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from missing to today"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@10"],
+            "messages": ["Computed query field 'daysLate' needs a scalar Date field or 'today', not 'missing'"]
+        },
+        {
+            "name": "query-computed-field-collection-operand",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        dates Date[]", "        issuedAt DateTime", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from dates to today"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@10"],
+            "messages": ["Computed query field 'daysLate' needs a scalar Date field or 'today', not 'dates'"]
+        },
+        {
+            "name": "query-computed-field-datetime-operand",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        dates Date[]", "        issuedAt DateTime", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from issuedAt to today"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@10"],
+            "messages": ["Computed query field 'daysLate' cannot use DateTime operand 'issuedAt'; use Date fields"]
+        },
+        {
+            "name": "query-computed-field-non-date-operand",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        dates Date[]", "        issuedAt DateTime", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from number to today"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@10"],
+            "messages": ["Computed query field 'daysLate' needs a scalar Date field or 'today', not 'number'"]
+        },
+        {
+            "name": "query-computed-field-read-model-conflict",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        dates Date[]", "        issuedAt DateTime", "      query Invoices => InvoiceSummary[]", "        compute number = days from due to today"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@10"],
+            "messages": ["Computed query field 'number' conflicts with a read model field, tone or another computed field"]
+        },
+        {
+            "name": "query-computed-field-duplicate",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        dates Date[]", "        issuedAt DateTime", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from due to today", "        compute daysLate = days from due to today"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@11"],
+            "messages": ["Computed query field 'daysLate' conflicts with a read model field, tone or another computed field"]
+        },
+        {
+            "name": "query-computed-field-tone-conflict",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        dates Date[]", "        issuedAt DateTime", "      query Invoices => InvoiceSummary[]", "        compute dueStateTone = days from due to today", "        tone dueState", "          danger \"Late\" when due < today"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@10"],
+            "messages": ["Computed query field 'dueStateTone' conflicts with a read model field, tone or another computed field"]
+        },
+        {
+            "name": "query-computed-field-required-result",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        dates Date[]", "        issuedAt DateTime", "      query Invoices => InvoiceSummary", "        by number String", "        compute daysLate = days from due to today"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@11"],
+            "messages": ["A computed query field needs a declarative read-model collection query or a keyed query with an optional result"]
+        },
+        {
+            "name": "query-computed-field-performed",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        dates Date[]", "        issuedAt DateTime", "      query Invoices => InvoiceSummary[]", "        performer", "          file invoices.cs", "        compute daysLate = days from due to today"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@12"],
+            "messages": ["A computed query field needs a declarative read-model collection query or a keyed query with an optional result"]
+        },
+        {
+            "name": "query-computed-field-computed-operand",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        dates Date[]", "        issuedAt DateTime", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from due to today", "        compute window = days from daysLate to due"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@11"],
+            "messages": ["Computed query field 'daysLate' cannot be used in 'compute'"]
+        },
+        {
+            "name": "query-computed-field-used-in-filter",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        dates Date[]", "        issuedAt DateTime", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from due to today", "        filter daysLate > 0"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@11"],
+            "messages": ["Computed query field 'daysLate' cannot be used in 'filter'"]
+        },
+        {
+            "name": "query-computed-field-used-in-matching-filter",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        dates Date[]", "        issuedAt DateTime", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from due to today", "        filter search String optional matching daysLate contains search"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@11"],
+            "messages": ["Computed query field 'daysLate' cannot be used in 'filter'"]
+        },
+        {
+            "name": "query-computed-field-used-in-tone",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        dates Date[]", "        issuedAt DateTime", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from due to today", "        tone dueState", "          danger \"Late\" when daysLate > 0"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@12"],
+            "messages": ["Computed query field 'daysLate' cannot be used in 'tone'"]
+        },
+        {
+            "name": "query-computed-field-graph",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        dates Date[]", "        issuedAt DateTime", "      query Invoices => InvoiceSummary[] graph InvoiceGraph", "        match i:Invoice", "        return", "          number = i.number", "        compute daysLate = days from due to today"],
+            "validate": false,
+            "diagnostics": ["PLAY1268@13"],
+            "messages": ["A computed query field needs a declarative read-model collection query or a keyed query with an optional result"]
+        },
+        {
+            "name": "query-computed-field-indented-body",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        paid Date optional", "        amount Int", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from due to today", "          note"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@10"],
+            "messages": ["Expected 'compute <field> = days from <date> to <date>' without an indented body"]
+        },
+        {
+            "name": "query-computed-field-filter-right-side",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        paid Date optional", "        amount Int", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from due to today", "        filter amount == daysLate"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@11"],
+            "messages": ["Computed query field 'daysLate' cannot be used in 'filter'"]
+        },
+        {
+            "name": "query-computed-field-filter-arithmetic",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        paid Date optional", "        amount Int", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from due to today", "        filter amount + daysLate > 3"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@11"],
+            "messages": ["Computed query field 'daysLate' cannot be used in 'filter'"]
+        },
+        {
+            "name": "query-computed-field-filter-date-of",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        paid Date optional", "        amount Int", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from due to today", "        filter date of daysLate == today"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@11"],
+            "messages": ["Computed query field 'daysLate' cannot be used in 'filter'"]
+        },
+        {
+            "name": "query-computed-field-filter-clock-offset",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        paid Date optional", "        amount Int", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from due to today", "        filter due < today + daysLate days"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@11"],
+            "messages": ["Computed query field 'daysLate' cannot be used in 'filter'"]
+        },
+        {
+            "name": "query-computed-field-tone-right-side",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        paid Date optional", "        amount Int", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from due to today", "        tone state", "          danger \"Late\" when amount > daysLate"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@12"],
+            "messages": ["Computed query field 'daysLate' cannot be used in 'tone'"]
+        },
+        {
+            "name": "query-computed-field-tone-clock-offset",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        paid Date optional", "        amount Int", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from due to today", "        tone state", "          danger \"Late\" when due < today - daysLate days"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@12"],
+            "messages": ["Computed query field 'daysLate' cannot be used in 'tone'"]
+        },
+        {
+            "name": "query-computed-field-unresolved-read-model",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      query Invoices => Missing[]", "        compute daysLate = days from due to today"],
+            "validate": true,
+            "diagnostics": [],
+            "messages": []
+        },
+        {
+            "name": "query-computed-field-optional-keyed-result",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        paid Date optional", "        amount Int", "      query Invoice => InvoiceSummary optional", "        by number String", "        compute daysLate = days from due to today"],
+            "validate": true,
+            "diagnostics": [],
+            "messages": []
+        },
+        {
+            "name": "query-computed-field-provides-required-days",
+            "source": ["shape LateInvoice", "  number String", "  daysLate Int", "screen LateInvoices", "  data LateInvoice[]", "  table LateInvoice", "    column number", "    column daysLate", "module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        paid Date optional", "        amount Int", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from due to today", "      uses screen LateInvoices", "        data LateInvoice via query Invoices"],
+            "validate": true,
+            "diagnostics": [],
+            "messages": []
+        },
+        {
+            "name": "query-computed-field-cannot-provide-optional-days-as-required",
+            "source": ["shape LateInvoice", "  number String", "  daysLate Int", "screen LateInvoices", "  data LateInvoice[]", "  table LateInvoice", "    column number", "    column daysLate", "module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        paid Date optional", "        amount Int", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from paid to today", "      uses screen LateInvoices", "        data LateInvoice via query Invoices"],
+            "validate": true,
+            "diagnostics": ["PLAY1161@20"],
+            "messages": ["'daysLate' of read model 'InvoiceSummary' is Int optional, and shape 'LateInvoice' declares 'daysLate' as Int"]
+        },
+        {
+            "name": "query-computed-field-provides-optional-days",
+            "source": ["shape LateInvoice", "  number String", "  daysLate Int optional", "screen LateInvoices", "  data LateInvoice[]", "  table LateInvoice", "    column number", "    column daysLate", "module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        paid Date optional", "        amount Int", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from paid to today", "      uses screen LateInvoices", "        data LateInvoice via query Invoices"],
+            "validate": true,
+            "diagnostics": [],
+            "messages": []
+        },
+        {"name": "A Time field is filtered by a time of day", "validate": true, "source": ["module Booking", "  feature Slots", "    slice StateView Openings", "      readmodel Slot", "        id Uuid key", "        opens Time", "      query Late => Slot[]", "        filter opens >= \"09:00\""], "diagnostics": [], "messages": [], "severities": [], "locations": []},
+        {"name": "A concept can be based on Time", "validate": true, "source": ["concept OpeningTime : Time"], "diagnostics": [], "messages": [], "severities": [], "locations": []},
+        {"name": "A Time filter refuses the end of day", "validate": true, "source": ["module Booking", "  feature Slots", "    slice StateView Openings", "      readmodel Slot", "        id Uuid key", "        opens Time", "      query Late => Slot[]", "        filter opens >= \"24:00\""], "diagnostics": ["PLAY1208@8"], "messages": ["A query filter compares a Time field with a time of day, 'HH:mm' to 'HH:mm:ss.fffffff'"], "severities": ["error"], "locations": [":8:9"]},
+        {"name": "A Time filter refuses a zone", "validate": true, "source": ["module Booking", "  feature Slots", "    slice StateView Openings", "      readmodel Slot", "        id Uuid key", "        opens Time", "      query Late => Slot[]", "        filter opens >= \"09:00Z\""], "diagnostics": ["PLAY1208@8"], "messages": ["A query filter compares a Time field with a time of day, 'HH:mm' to 'HH:mm:ss.fffffff'"], "severities": ["error"], "locations": [":8:9"]},
+        {"name": "A declared Time takes the name from the primitive", "validate": true, "source": ["concept Time : String", "concept Shift : Time"], "diagnostics": ["PLAY0008@2"], "messages": ["Unknown primitive type 'Time' - this application declares 'Time' itself; expected Uuid, String, Int, Decimal, Bool, Date, DateTime or Enum"], "severities": ["error"], "locations": [":2:1"]},
+        {"name": "A Time declared in another file takes the name from the primitive", "validate": true, "source": [], "files": {"application.play": ["concept Shift : Time", "import \"types.play\""], "types.play": ["concept Time : String"]}, "roots": ["application.play"], "diagnostics": ["PLAY0008@1"], "messages": ["Unknown primitive type 'Time' - this application declares 'Time' itself; expected Uuid, String, Int, Decimal, Bool, Date, DateTime or Enum"], "severities": ["error"], "locations": ["application.play:1:1"]},
+        {"name": "Time subjects are refused", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      event E", "        opens Time subject"], "diagnostics": ["PLAY0591@5"], "messages": ["Subjects support String, Uuid and their concepts, plus Int-backed concepts; bare Int, enums, Decimal, Bool, Date, DateTime and Time are refused."], "severities": ["error"], "locations": [":5:9"]},
+        {"name": "A keyed stream declares a stream id prefix", "validate": true, "source": ["concept Season : String", "eventsource Epd", "  stream Seasons", "    streamId Season", "    prefix \"saltEpd:\""], "diagnostics": [], "messages": [], "severities": [], "locations": []},
+        {"name": "A stream id prefix requires a streamId", "validate": true, "source": ["concept Season : String", "eventsource Epd", "  stream Seasons", "    prefix \"p:\""], "diagnostics": ["PLAY1269@4"], "messages": ["A stream id prefix requires a streamId and nonempty Unicode NFC text without control characters."], "severities": ["error"], "locations": [":4:5"]},
+        {"name": "A stream declares at most one id prefix", "validate": true, "source": ["concept Season : String", "eventsource Epd", "  stream Seasons", "    streamId Season", "    prefix \"p:\"", "    prefix \"q:\""], "diagnostics": ["PLAY1269@6"], "messages": ["Declare at most one 'prefix \"<text>\"'."], "severities": ["error"], "locations": [":6:5"]},
+        {"name": "A stream id prefix has no children", "validate": true, "source": ["concept Season : String", "eventsource Epd", "  stream Seasons", "    streamId Season", "    prefix \"p:\"", "      invalid child"], "diagnostics": ["PLAY1269@6"], "messages": ["This directive cannot have children."], "severities": ["error"], "locations": [":6:7"]},
+        {"name": "A stream id prefix refuses non-NFC text", "validate": true, "source": ["concept Season : String", "eventsource Epd", "  stream Seasons", "    streamId Season", "    prefix \"é\""], "diagnostics": ["PLAY1269@5"], "messages": ["A stream id prefix requires a streamId and nonempty Unicode NFC text without control characters."], "severities": ["error"], "locations": [":5:5"]},
+        {"name": "A stream id prefix refuses empty text", "validate": true, "source": ["concept Season : String", "eventsource Epd", "  stream Seasons", "    streamId Season", "    prefix \"\""], "diagnostics": ["PLAY1269@5"], "messages": ["A stream id prefix requires a streamId and nonempty Unicode NFC text without control characters."], "severities": ["error"], "locations": [":5:5"]},
+        {"name":"A scenario belongs inside a feature","source":["scenario Delivery","  step Start","    when Place"],"diagnostics":["PLAY1270@1"],"severities":["error"],"locations":[":1:1"]},
+        {"name":"Scenario step setup cannot replace shared clock setup","source":["module Orders","  feature Delivery","    scenario Ship","      step Start","        given clock \"2026-11-12T10:00:00Z\""],"diagnostics":["PLAY1270@5"],"severities":["error"],"locations":[":5:9"]},
+        {"name":"Scenario step names are unique in a scenario","source":["module Orders","  feature Delivery","    scenario Ship","      step Start","        when Place","      step Start","        when Pay"],"diagnostics":["PLAY1271@6"],"severities":["error"],"locations":[":6:7"]},
+        {"name":"A scenario needs a step","source":["module Orders","  feature Delivery","    scenario Ship"],"diagnostics":["PLAY1272@3"],"severities":["error"],"locations":[":3:5"]},
+        {"name":"A scenario step needs an action","source":["module Orders","  feature Delivery","    scenario Ship","      step Start"],"diagnostics":["PLAY1273@4"],"severities":["error"],"locations":[":4:7"]},
+        {"name":"A scenario step cannot perform an undeclared query","validate":true,"source":["module Orders","  feature Delivery","    scenario Ship","      step Start","        when query Missing"],"diagnostics":["PLAY0273@5"],"severities":["error"],"locations":[":5:9"]},
+        {"name":"A scenario step cannot fire an undeclared trigger","validate":true,"source":["module Orders","  feature Delivery","    scenario Ship","      step Start","        when trigger Missing"],"diagnostics":["PLAY0466@5"],"severities":["warning"],"locations":[":5:9"]},
+        {"name":"A scenario step has only one action","source":["module Orders","  feature Delivery","    scenario Ship","      step Start","        when Place","        when Pay"],"diagnostics":["PLAY1273@6"],"severities":["error"],"locations":[":6:9"]},
+        {"name":"A state cannot start a workflow that only an event triggers","validate":true,"source":["import External.Invoice","import External.Sent","import External.Flagged","statemachine Life","  follows Invoice","  state Draft initial","    on Sent -> Overdue","  state Overdue final","    entering starts Collect","workflow Collect","  for Invoice","  trigger on Flagged","    -> Delay","  wait Delay for 1 day"],"diagnostics":["PLAY1275@9"],"severities":["warning"],"locations":[":9:5"],"messages":["State 'Overdue' of 'Life' starts workflow 'Collect', which has no trigger for that start - add 'trigger when Life enters Overdue' or a manual trigger to the workflow."]},
+        {"name":"A state cannot start a workflow that waits for another state","validate":true,"source":["import External.Invoice","import External.Sent","import External.Flagged","statemachine Life","  follows Invoice","  state Draft initial","    on Sent -> Overdue","  state Overdue final","    entering starts Collect","workflow Collect","  for Invoice","  trigger when Life enters Draft","    -> Delay","  wait Delay for 1 day"],"diagnostics":["PLAY1275@9"],"severities":["warning"],"locations":[":9:5"],"messages":["State 'Overdue' of 'Life' starts workflow 'Collect', which has no trigger for that start - add 'trigger when Life enters Overdue' or a manual trigger to the workflow."]},
+        {"name":"A state cannot start a workflow that only a schedule triggers","validate":true,"source":["import External.Invoice","import External.Sent","import External.Flagged","statemachine Life","  follows Invoice","  state Draft initial","    on Sent -> Overdue","  state Overdue final","    entering starts Collect","workflow Collect","  for Invoice","  trigger Daily every 1 days","    -> Delay","  wait Delay for 1 day"],"diagnostics":["PLAY1275@9"],"severities":["warning"],"locations":[":9:5"],"messages":["State 'Overdue' of 'Life' starts workflow 'Collect', which has no trigger for that start - add 'trigger when Life enters Overdue' or a manual trigger to the workflow."]},
+        {"name":"A state cannot start a workflow that waits for the same state of another machine","validate":true,"source":["import External.Invoice","import External.Sent","import External.Flagged","statemachine Life","  follows Invoice","  state Draft initial","    on Sent -> Overdue","  state Overdue final","    entering starts Collect","statemachine Other","  follows Invoice","  state Draft initial","    on Flagged -> Overdue","  state Overdue final","workflow Collect","  for Invoice","  trigger when Other enters Overdue","    -> Delay","  wait Delay for 1 day"],"diagnostics":["PLAY1275@9"],"severities":["warning"],"locations":[":9:5"],"messages":["State 'Overdue' of 'Life' starts workflow 'Collect', which has no trigger for that start - add 'trigger when Life enters Overdue' or a manual trigger to the workflow."]},
+        {"name":"A state starts a workflow that waits for that state","validate":true,"source":["import External.Invoice","import External.Sent","import External.Flagged","statemachine Life","  follows Invoice","  state Draft initial","    on Sent -> Overdue","  state Overdue final","    entering starts Collect","workflow Collect","  for Invoice","  trigger when Life enters Overdue","    -> Delay","  wait Delay for 1 day"],"diagnostics":[]},
+        {"name":"A state starts a workflow with a manual trigger","validate":true,"source":["import External.Invoice","import External.Sent","import External.Flagged","statemachine Life","  follows Invoice","  state Draft initial","    on Sent -> Overdue","  state Overdue final","    entering starts Collect","workflow Collect","  for Invoice","  trigger Start manual","    -> Delay","  wait Delay for 1 day"],"diagnostics":[]}
     ]
 }

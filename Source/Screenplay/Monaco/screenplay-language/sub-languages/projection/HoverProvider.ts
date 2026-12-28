@@ -4,6 +4,7 @@
 import type { editor, languages, Position } from 'monaco-editor';
 import type { JsonSchema, JsonSchemaProperty, ReadModelInfo, DraftReadModelInfo } from './index';
 import { describeEventContext, describeEventContextMember, eventContextMemberAt } from '../../event-context';
+import { unmatchedJoinHover } from './unmatched-joins';
 
 export class HoverProvider implements languages.HoverProvider {
     private readModels: ReadModelInfo[] = [];
@@ -83,7 +84,7 @@ export class HoverProvider implements languages.HoverProvider {
         }
 
         // Check if it's a keyword
-        const keywordInfo = this.getKeywordInfo(wordText);
+        const keywordInfo = unmatchedJoinHover(wordText, lineContent, word.startColumn) ?? this.getKeywordInfo(wordText);
         if (keywordInfo) {
             return {
                 contents: [{ value: keywordInfo }],

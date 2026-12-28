@@ -163,7 +163,7 @@ internal static partial class SemanticModelRead
             .Add("condition", (ref Utf8JsonReader reader, ProducedEventState state, string property) => state.ReadCondition(ref reader, property))
             .Add("destination", (ref Utf8JsonReader reader, ProducedEventState state, string property) => state.ReadDestination(ref reader, property))
             .Add("mappings", (ref Utf8JsonReader reader, ProducedEventState state, string property) => state.Mappings = Array(ref reader, (ref Utf8JsonReader item) => Mapping(ref item, state.SchemaVersion), property))
-            .Add("when", (ref Utf8JsonReader reader, ProducedEventState state, string property) => state.When = Nested(ref reader, (ref Utf8JsonReader item) => Condition(ref item, state.SchemaVersion), property))
+            .Add("when", (ref Utf8JsonReader reader, ProducedEventState state, string property) => state.When = Nested(ref reader, (ref Utf8JsonReader item) => ProductionCondition(ref item, state.SchemaVersion, state.Reaction), property))
             .Add("tags", (ref Utf8JsonReader reader, ProducedEventState state, string property) => state.Tags = StringArray(ref reader, property))
             .Add("destinationType", 6, (ref Utf8JsonReader reader, ProducedEventState state, string property) => state.DestinationType = Nested(ref reader, TypeReference, property), state => state.Reaction)
             .Add("route", 10, (ref Utf8JsonReader reader, ProducedEventState state, string property) => state.Route = Nested(ref reader, CommandRoute, property), state => !state.Reaction);

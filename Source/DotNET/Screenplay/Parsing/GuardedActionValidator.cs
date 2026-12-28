@@ -16,12 +16,9 @@ internal static partial class GuardedActionValidator
         var behaviors = application.Behaviors.Where(behavior => behavior.Name is not null)
             .ToLookup(behavior => behavior.Name!, StringComparer.Ordinal);
         new StructuralAttachments(behaviors, declarations, context).VisitApplication(application);
-        foreach (var (slice, scope) in declarations.Slices)
+        foreach (var entry in ScreenplayValidator.ScopedScreens(application))
         {
-            foreach (var screen in slice.Screens)
-            {
-                ValidateContainer(screen.Directives, ActionSubjectVisibility.None, scope, declarations, context, behaviors);
-            }
+            ValidateContainer(entry.Screen.Directives, ActionSubjectVisibility.None, entry.Scope, declarations, context, behaviors);
         }
     }
 
@@ -34,32 +31,31 @@ internal static partial class GuardedActionValidator
         ILookup<string, BehaviorSyntax> behaviors)
     {
         var visible = ActionSubjectVisibility.Within(directives, inherited);
-        var subjects = visible.Data;
         foreach (var directive in directives)
         {
             switch (directive)
             {
                 case ScreenGuardedActionSyntax action:
-                    ValidateAction(action, subjects, scope, declarations, context);
+                    ValidateAction(action, visible.Data, scope, declarations, context);
                     break;
                 case ScreenActionSyntax action:
                     var itemSubjects = visible.ItemSubjects(action.Subject);
-                    ValidateArguments(action.Command, action.Inputs, itemSubjects.Count == 1 ? QueryToneValidator.ResultProperties(itemSubjects[0], scope, declarations) : null, scope, declarations, context);
+                    ValidateArguments(action.Command, action.Inputs, SubjectProperties(itemSubjects, scope, declarations), scope, declarations, context);
                     break;
                 case ScreenBehaviorSyntax attached:
-                    ValidateInteraction(attached.Behavior, subjects, scope, declarations, context);
+                    ValidateInteraction(attached.Behavior, visible.Data, scope, declarations, context);
                     break;
                 case ScreenUsesBehaviorSyntax used:
-                    ValidateInteractionUse(used.Uses, subjects, scope, declarations, context, behaviors);
+                    ValidateInteractionUse(used.Uses, visible.Data, scope, declarations, context, behaviors);
                     break;
                 case ScreenTableSyntax table:
-                    var data = TableSubjects(table, subjects, scope, declarations);
+                    var data = TableSubjects(table, visible.Data, scope, declarations);
                     foreach (var behavior in table.Behaviors) ValidateInteraction(behavior, data, scope, declarations, context);
                     foreach (var uses in table.UsedBehaviors) ValidateInteractionUse(uses, data, scope, declarations, context, behaviors);
                     break;
                 case ScreenComponentSyntax component:
-                    foreach (var behavior in component.Behaviors) ValidateInteraction(behavior, subjects, scope, declarations, context);
-                    foreach (var uses in component.UsedBehaviors) ValidateInteractionUse(uses, subjects, scope, declarations, context, behaviors);
+                    foreach (var behavior in component.Behaviors) ValidateInteraction(behavior, visible.Data, scope, declarations, context);
+                    foreach (var uses in component.UsedBehaviors) ValidateInteractionUse(uses, visible.Data, scope, declarations, context, behaviors);
                     foreach (var slot in component.Slots) ValidateContainer(slot.Directives, visible, scope, declarations, context, behaviors);
                     break;
                 case ScreenSectionSyntax section:
@@ -77,12 +73,12 @@ internal static partial class GuardedActionValidator
 
     static void ValidateAction(
         ScreenGuardedActionSyntax action,
-        IReadOnlyList<ScreenDataSyntax> subjects,
+        IReadOnlyList<ActionSubjectData> subjects,
         DeclarationScope scope,
         ConsistencyDeclarations declarations,
         ParserContext context)
     {
-        var properties = subjects.Count == 1 ? QueryToneValidator.ResultProperties(subjects[0], scope, declarations) : null;
+        var properties = SubjectProperties(subjects, scope, declarations);
         foreach (var alternative in action.Alternatives)
         {
             foreach (var comparison in Comparisons(alternative.Condition))
@@ -100,6 +96,13 @@ internal static partial class GuardedActionValidator
 
         GuardedActionShadowing.Validate(action, context);
     }
+
+    // A need's contract includes the fields its screen reads, so only query-backed data has a closed set of fields to check.
+    static IEnumerable<PropertySyntax>? SubjectProperties(IReadOnlyList<ActionSubjectData> subjects, DeclarationScope scope, ConsistencyDeclarations declarations) => subjects switch
+    {
+        [{ QueryData: { } data }] => QueryToneValidator.ResultProperties(data, scope, declarations),
+        _ => null
+    };
 
     static void ValidateArguments(
         string commandName,

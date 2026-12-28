@@ -25,7 +25,8 @@ internal static partial class WorkspaceIdentifierSpans
     {
         if (identifierOffset is { } offset)
         {
-            return Find(line, expected).Where(span => span.Offset == offset);
+            var candidates = IsRehearsalName(node, member) ? FindRehearsalName(new ReferenceSearch(member, line, expected)) : Find(line, expected);
+            return candidates.Where(span => span.Offset == offset);
         }
 
         return WorkspaceProvideSpans.Find(node, member, line, expected)
@@ -86,6 +87,8 @@ internal static partial class WorkspaceIdentifierSpans
         (SpecificationReadModelSyntax or SpecificationAbsentReadModelSyntax, "name") => keyword == "given" || keyword == "then" || keyword == "and",
         (SpecificationQuerySyntax, "query") => keyword == "then" || keyword == "and",
         (ScreenNavigateSyntax, "screen") => keyword == "navigate" || keyword == "on",
+        (QueryComputedFieldSyntax, "from" or "to") => keyword == "compute",
+        (ScreenProvisionMappingSyntax, "path") => ProvisionMappingRegex().IsMatch(line),
         _ => null
     };
 
@@ -131,7 +134,9 @@ internal static partial class WorkspaceIdentifierSpans
         (ReadModelSyntax or GraphSyntax, "sink") => "sink",
         (DependsOnSyntax, "target") => "depends",
         (QueryToneSyntax, "field") => "tone",
+        (QueryComputedFieldSyntax, "field") => "compute",
         (ScreenColumnSyntax, "property") => "column",
+        (ScreenFieldSyntax, "property") => "field",
         (ScreenTableSearchSyntax, "query" or "parameter") => "search",
         (ScreenDataFilterSyntax, "argument") => "filter",
         (CommandStreamSyntax or SpecificationStreamSyntax, "eventSource" or "stream") => "stream",
@@ -179,9 +184,26 @@ internal static partial class WorkspaceIdentifierSpans
     {
         (IntervalConstraintSyntax, not "name") when !search.Member.StartsWith("releasedBy/", StringComparison.Ordinal) => FindIntervalReference(search),
         (EventStreamIdPartSyntax, "name") => FindStreamPart(search),
+        (RehearsalSyntax or SystemSettingSyntax, "name" or "rehearsal") when IsRehearsalName(node, search.Member) => FindRehearsalName(search),
         (CaseValueExpressionSyntax, "parameter") => Find(search.Line, $"case.{search.Expected}").Select(span => (span.Offset + 5, span.Length - 5)),
         _ => FindHeaderReference(node, search)
     };
+
+    // A rehearsal name may contain hyphens, which no other identifier does, so it is read by its own shape rather than by Find.
+    static bool IsRehearsalName(SyntaxNode node, string member) => (node, member) is (RehearsalSyntax, "name") or (SystemSettingSyntax, "rehearsal");
+
+    static IEnumerable<(int Offset, int Length)> FindRehearsalName(ReferenceSearch search)
+    {
+        var line = WithoutComment(search.Line);
+        var group = (search.Member == "name" ? RehearsalDeclarationRegex().Match(line) : RehearsalSettingRegex().Match(line)).Groups["name"];
+        return group.Success && group.Value == search.Expected ? [(group.Index, group.Length)] : [];
+    }
+
+    [GeneratedRegex(@"^rehearsal\s+(?<name>[A-Za-z][A-Za-z0-9-]*)\s*$", RegexOptions.NonBacktracking)]
+    private static partial Regex RehearsalDeclarationRegex();
+
+    [GeneratedRegex(@"^setting\s+[A-Za-z_]\w*\s+in\s+(?<name>[A-Za-z][A-Za-z0-9-]*)", RegexOptions.NonBacktracking)]
+    private static partial Regex RehearsalSettingRegex();
 
     static IEnumerable<(int Offset, int Length)> FindStreamPart(ReferenceSearch search)
     {
@@ -197,6 +219,7 @@ internal static partial class WorkspaceIdentifierSpans
             (EventSyntax, "name") => EventHeaderRegex(),
             (ScreenSyntax, "name") => ScreenDeclarationRegex(),
             (UsesScreenSyntax, "screen") => ScreenAdoptionRegex(),
+            (ScreenProvisionMappingSyntax, "path") => ProvisionMappingRegex(),
             (OpenScreenDialogActionSyntax, "screen") => ScreenDialogActionReferenceRegex(),
             (ToolbarItemSyntax { Kind: ToolbarItemKind.ScreenDialog or ToolbarItemKind.Navigate }, "target") => ToolbarScreenReferenceRegex(),
             (PropertyChoiceSyntax, "property" or "query" or "show") => PropertyChoiceRegex(),
@@ -216,6 +239,9 @@ internal static partial class WorkspaceIdentifierSpans
 
     [GeneratedRegex(@"^uses\s+screen\s+(?<screen>[A-Za-z_]\w*(?:\.\w+)*)", RegexOptions.NonBacktracking)]
     private static partial Regex ScreenAdoptionRegex();
+
+    [GeneratedRegex(@"^[A-Za-z_]\w*\s+from\s+(?<path>[A-Za-z_]\w*(?:\.\w+)*)", RegexOptions.NonBacktracking)]
+    private static partial Regex ProvisionMappingRegex();
 
     [GeneratedRegex(@"^open\s+dialog\s+screen\s+(?<screen>[A-Za-z_]\w*(?:\.\w+)*)", RegexOptions.NonBacktracking)]
     private static partial Regex ScreenDialogActionReferenceRegex();

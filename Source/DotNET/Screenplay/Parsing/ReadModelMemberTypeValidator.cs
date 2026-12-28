@@ -24,7 +24,7 @@ internal static class ReadModelMemberTypeValidator
 
                 var suggestion = NameSuggestions.Suggest(type, names.Types);
                 var punctuation = suggestion is null ? "." : $"; did you mean '{suggestion}'?";
-                var guidance = suggestion is not null && ConceptSyntax.PrimitiveTypes.Contains(suggestion)
+                var guidance = suggestion is not null && PrimitiveNames.In(application).Contains(suggestion)
                     ? DiagnosticGuidance.PrimitiveMemberType(property.Name, suggestion)
                     : null;
                 context.Add(Diagnostic.Error(

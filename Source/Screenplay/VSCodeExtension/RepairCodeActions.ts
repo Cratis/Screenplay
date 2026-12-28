@@ -400,7 +400,7 @@ export function registerRepairCodeActions(context: vscode.ExtensionContext, inde
                 }
                 const { owner, file, result } = selection;
                 const { placeholder } = prepareOccurrenceRename(result, file, position);
-                const invalidName = renameNameError(placeholder, newName);
+                const invalidName = renameNameError(placeholder, newName, result.target?.kind);
                 if (invalidName) throw new Error(invalidName);
                 try {
                     const token = owner.session.adoptRenameTarget(result);
@@ -483,7 +483,8 @@ export function registerRepairCodeActions(context: vscode.ExtensionContext, inde
                 if (!selected) return;
                 authorize(owner);
                 const expectedName = owner.session.renameName(selected.token);
-                const newName = await vscode.window.showInputBox({ prompt: `New name for ${expectedName}`, validateInput: value => renameNameError(expectedName, value) });
+                const kind = owner.session.renameKind(selected.token);
+                const newName = await vscode.window.showInputBox({ prompt: `New name for ${expectedName}`, validateInput: value => renameNameError(expectedName, value, kind) });
                 if (newName === undefined) return;
                 authorize(owner);
                 try { await showReview(owner, signal => owner.session.previewRename(selected.token, newName, signal)); }

@@ -145,6 +145,48 @@ Navigation with `opens: "screen-dialog"` identifies the destination screen by se
 
 A renderer must open the target over the active screen without leaving it. `close dialog` dismisses only the innermost dialog and returns nothing. If a renderer cannot honor these semantics, it must refuse the model with a typed reason. Models without screen-dialog navigation keep their previous version and canonical bytes.
 
+## Stream id prefixes (v89)
+
+A model with a [stream id prefix](event-sources.md#stream-id-prefixes) selects
+[ESM v89](esm/esm-v89.schema.json). An event stream then carries the optional `streamIdPrefix` string as its
+last member. Command routes and specification routes keep their key values; the
+stored id is the prefix followed by the canonical key, and the whole id must be
+Unicode NFC. Consumers must refuse v89 if they cannot apply the prefix, rather
+than store the key alone. Models without a prefix keep their previous version and
+canonical bytes.
+
+## Time of day (v86)
+
+A model that uses the [`Time`](concepts.md#time-of-day) primitive selects ESM v86.
+The primitive discriminator is `"time"`, and every value is text in the form
+`HH:mm:ss.fffffff`. Consumers must keep all seven fraction digits and must
+refuse v86 rather than read a `Time` as another type. Models that do not use the
+primitive keep their previous version and canonical bytes. The OpenAPI mapping
+is `type: string` with a `pattern`, not `format: time`, which requires an offset.
+
+## Caller user name in policy state conditions (v87)
+
+A model with a policy that compares recorded state with `$identity.userName` selects ESM v87. The condition
+operand is `{"callerUserName": true}`, beside the `{"callerId": true}` of v49, and carries nothing else.
+
+Consumers must resolve it from the caller's user name, never from the identifier. They must deny a caller
+whose user name is missing or empty before they combine the rest of the policy, so neither `!=`, `not` nor an
+`or` branch can allow. A consumer that cannot do this must refuse v87. A `userName` on a caller fixture alone
+does not select v87, and models without the operand keep their previous version and canonical bytes.
+
+## Presence tests in production conditions (v88)
+
+A model with a command production that tests whether an optional command property was supplied selects ESM
+v88. The condition is an ordinary comparison: a property operand on the left, `equal` or `notEqual`, and a
+`null` value operand on the right. There is no new member.
+
+Consumers must decide the test before any comparison by type: an omitted value and `null` are both absent,
+and `""` and an empty list are present. After a `notEqual` test, joined only by `and` to the rest of the
+condition, a direct mapping in that production may fill a required event property from the optional command
+property. No marker records this, so consumers derive it from the condition. A consumer that cannot do both
+must refuse v88. A comparison with `null` in a production condition is refused below v88, and other
+positions do not gain one. Models without the test keep their previous version and canonical bytes.
+
 ## Specification audit identity (v85)
 
 An explicit `given identity` selects [ESM v85](esm/esm-v85.schema.json). A

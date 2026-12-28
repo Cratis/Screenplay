@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Cratis.Screenplay.Api;
 using Cratis.Screenplay.Ui;
 using Cratis.Screenplay.Workspaces;
@@ -34,7 +35,7 @@ internal sealed partial class McpWorkspaces
 
         CheckContinuation(arguments, "expectedModelRevision", model?.Revision.ToString() ?? string.Empty, requireOnContinuation: model is not null);
         var bytes = view == "api-description" ? OpenApiDocument.Write(ApiDescription.For(model!)) : UiContractJson.Write(UiContractBuilder.For(workspace));
-        return McpJson.ToolResult(new
+        var result = new
         {
             workspace = McpWorkspaceTransport.Describe(workspace),
             view,
@@ -43,6 +44,17 @@ internal sealed partial class McpWorkspaces
             modelRevision = model?.Revision.ToString(),
             totalBytes = bytes.Length,
             page = McpPaging.Bytes(bytes, arguments, workspace.Revision.ToString())
-        });
+        };
+        return McpJson.ToolResult(view == "ui-contract" ? WithUndescribedBehaviors(result, workspace, arguments) : result);
+    }
+
+    static JsonObject WithUndescribedBehaviors(object result, ScreenplayWorkspace workspace, JsonElement arguments)
+    {
+        var behaviors = UndescribedBehaviors.For(workspace);
+        var node = (JsonObject)JsonSerializer.SerializeToNode(result, McpJson.Options)!;
+        node["undescribedBehaviorCount"] = behaviors.Length;
+        if (McpJson.Integer(arguments, "offset", 0, 0, int.MaxValue) == 0)
+            node["undescribedBehaviors"] = JsonSerializer.SerializeToNode(behaviors, McpJson.Options);
+        return node;
     }
 }

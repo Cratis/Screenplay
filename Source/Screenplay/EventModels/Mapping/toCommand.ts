@@ -38,7 +38,7 @@ export function toCommand(command: CommandSyntax, scope: SliceScope, schemas: Sc
         ...proseOf(command),
         schema: schemas.forProperties(command.properties.filter(property => !property.isGenerated)),
         stateSchema: {},
-        logicDescription: [detailsOf(command), command.handler && !command.stream ? commandHandlerDetails : '', readsDetails(command), routeDetails(command), operationDetails(command, owners)].filter(Boolean).join('\n\n'),
+        logicDescription: [detailsOf(command), command.handler && !command.stream ? commandHandlerDetails : '', readsDetails(command), routeDetails(command, owners), operationDetails(command, owners)].filter(Boolean).join('\n\n'),
         rules: rulesOf(command),
     };
 }
@@ -70,7 +70,8 @@ function operationDetails(command: CommandSyntax, owners?: EventOwners): string 
         }), ...specs].join('\n\n').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-function routeDetails(command: CommandSyntax): string {
+function routeDetails(command: CommandSyntax, owners?: EventOwners): string {
+    const prefixOf = (target: { readonly eventSource: string; readonly stream: string }) => owners?.streamIdPrefixOf(target.eventSource, target.stream);
     const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     if ((command.streamCandidates ?? []).some(candidate => candidate.propertyCandidate != null)) return 'Ambiguous stream/property authoring: no route selected (PLAY0505).';
     if ((command.streamCandidates ?? []).length > 0) return 'Conflicting authored stream routes: no effective route selected.';
@@ -78,15 +79,18 @@ function routeDetails(command: CommandSyntax): string {
     const overrides = command.produces.filter(production => production.stream != null).map(production => {
         const override = production.stream!;
         const id = override.streamId ? expressionText(override.streamId.source) : override.streamIdParts.map(part => `${part.property} = ${expressionText(part.source)}`).join(', ');
-        return `Produces ${production.event}: ${override.eventSource}.${override.stream}${id ? `; stream id: ${id}` : ''} (ESM v10, replaces the whole route)`;
+        const prefix = prefixOf(override);
+        return `Produces ${production.event}: ${override.eventSource}.${override.stream}${id ? `; stream id: ${id}` : ''}${prefix === undefined ? '' : `; stream id prefix: ${JSON.stringify(prefix)}`} (ESM ${prefix === undefined ? 'v10' : 'v89'}, replaces the whole route)`;
     });
     if (!route) return escape(overrides.join('\n'));
+    const prefix = prefixOf(route);
     return escape([`Authored stream: ${route.eventSource}.${route.stream}`,
         route.streamId ? `Stream id: ${expressionText(route.streamId.source)}` : route.streamIdParts.length > 0 ? `Stream id: ${route.streamIdParts.map(part => `${part.property} = ${expressionText(part.source)}`).join(', ')}` : '',
+        prefix === undefined ? '' : `Stream id prefix: ${JSON.stringify(prefix)}`,
         command.handler ? commandHandlerDetails :
             [route.streamId?.source, ...route.streamIdParts.map(part => part.source)].some(source => source?.kind === 'PathExpressionSyntax' && source.path.includes('.')) ?
                 'Property paths remain unadmitted (PLAY0268).' :
-                'Admitted by ESM v8: direct required, non-generated properties or literals. Other unadmitted constructs still prevent binding.',
+                `Admitted by ESM ${prefix === undefined ? 'v8' : 'v89'}: direct required, non-generated properties or literals. Other unadmitted constructs still prevent binding.`,
         'This classification does not supply an identity destination.',
         ...overrides
     ].filter(Boolean).join('\n'));

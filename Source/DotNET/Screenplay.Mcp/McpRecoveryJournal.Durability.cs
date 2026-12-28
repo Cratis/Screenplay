@@ -1,10 +1,34 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Text.Json;
+
 namespace Cratis.Screenplay.Mcp;
 
 internal sealed partial class McpRecoveryJournal
 {
+    internal bool StageWasConsumed(string? stage) => Record.StagesReady && stage is not null && !IsPresent(stage);
+
+    internal void SetStagesReady(bool ready)
+    {
+        VerifyMarker();
+        var marker = _files.PathFor(FileName);
+
+        // Persist the stage entries and their new parent directories before publishing installation evidence.
+        // On rollback this instead persists restoration before invalidating that evidence and deleting unused stages.
+        SyncChangedDirectories(marker);
+        var record = Record with { StagesReady = ready };
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(record);
+        CheckSize(bytes);
+        McpManagedFiles.WritePrivate(JournalUpdate, bytes);
+        VerifyMarker();
+        File.Move(JournalUpdate, marker, overwrite: true);
+        Record = record;
+        _bytes = bytes;
+        VerifyMarker();
+        _syncDirectory?.Invoke(Path.GetDirectoryName(marker)!);
+    }
+
     static IEnumerable<string> DirectoryChain(string directory, string ancestor)
     {
         for (var current = directory; current is not null; current = Path.GetDirectoryName(current))
@@ -24,6 +48,14 @@ internal sealed partial class McpRecoveryJournal
         catch (IOException failure) when (failure is DirectoryNotFoundException or FileNotFoundException)
         {
             return false;
+        }
+    }
+
+    static void CheckSize(byte[] bytes)
+    {
+        if (bytes.Length > McpManagedFiles.MaximumJournalBytes)
+        {
+            throw new McpFailure("Recovery journal exceeds the bounded 64 MiB operation envelope; choose a smaller workspace.");
         }
     }
 
@@ -59,7 +91,7 @@ internal sealed partial class McpRecoveryJournal
         }
     }
 
-    void SyncCompletedDirectories(string marker)
+    void SyncChangedDirectories(string marker)
     {
         if (_syncDirectory is null) return;
 

@@ -15,7 +15,7 @@ export function personaAnalysis(syntax: unknown, lines: string[]) {
     return {
         completions(_line: number, before: string): CompletionEntry[] | null {
             if (withoutComment(before).length < before.length || !callerPrefix.test(before)) return null;
-            return application.personas.map(persona => ({ label: persona.name, insertText: persona.name, documentation: 'Authenticated deterministic witness of this persona. Negation, needed nonliteral claims, role-URI claims, implementations and policyless personas require an explicit caller.' }));
+            return application.personas.map(persona => ({ label: persona.name, insertText: persona.name, documentation: 'Authenticated deterministic witness of this persona. A not over anything but roles, a role both required and excluded, needed nonliteral claims, role-URI claims, implementations and policyless personas require an explicit caller.' }));
         },
         hover(line: number, start: number, end: number): string | null {
             const text = withoutComment(lines[line] ?? '');

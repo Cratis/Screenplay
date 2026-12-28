@@ -341,10 +341,12 @@ export class RepairSession {
 
     renameName(choiceToken: string): string { return this.#renameSelection(choiceToken).expectedName; }
 
+    renameKind(choiceToken: string): string { return this.#renameSelection(choiceToken).choice.kind; }
+
     async previewRename(choiceToken: string, newName: string, signal?: AbortSignal): Promise<RepairPreview> {
         this.#checkCanReview();
         const { snapshot, choice, expectedName } = this.#renameSelection(choiceToken);
-        const error = renameNameError(expectedName, newName);
+        const error = renameNameError(expectedName, newName, choice.kind);
         if (error) throw new RepairFailure('InvalidRenameName', error);
         return this.#preview(snapshot, choice, {
             tool: proposeRename, args: { ...renameProposalTarget(choice), newName }, eventRename: choice.kind === 'EventSyntax',

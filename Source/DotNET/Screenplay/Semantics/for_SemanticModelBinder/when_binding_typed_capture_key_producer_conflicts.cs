@@ -23,6 +23,24 @@ public class when_binding_typed_capture_key_producer_conflicts : given.a_semanti
     }
 
     [Fact]
+    void should_keep_the_published_capture_type_when_a_command_routes_the_event_by_another_property()
+    {
+        var source = when_binding_typed_capture_keys.Source[..when_binding_typed_capture_keys.Source.IndexOf("      specification", StringComparison.Ordinal)] + """
+
+              command ReceiveOrder
+                receiptId Uuid identifier
+                customer String
+                produces OrderReceived
+                  for customer
+                  orderId = "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+        """;
+        var result = Bind(source);
+        Assert.True(result.Success, string.Join('\n', result.Diagnostics.Select(value => value.Message)));
+        result.Value!.Model.Application.Modules.Single().Features.Single().Slices.Single().Captures.Single().Appends.Single()
+            .EventSourceType.ShouldEqual(SemanticTypeReference.ForPrimitive(SemanticPrimitiveType.Uuid));
+    }
+
+    [Fact]
     void should_consider_an_upstream_capture_identity_when_a_reaction_inherits_it()
     {
         var source = when_binding_typed_capture_keys.Source[..when_binding_typed_capture_keys.Source.IndexOf("      specification", StringComparison.Ordinal)] + """

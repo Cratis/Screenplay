@@ -10,8 +10,8 @@ import type { BoardChangeSets } from './BoardChangeSets';
 // their own and where or how it is laid out, so an ancestor is not marked for a change in a marked child.
 //
 // The board (@cratis/event-models 0.172.0, `useBoardChange` in dist/index.js) marks modules, features, slices
-// and the command, read model, event and external event cards. Queries, screens (the prototypes in a slice's
-// `actors`), specifications, the automation trigger and the persona lanes of a module collection are not
+// and the command, read model, event and external event cards. Queries, screens (a slice's `actors`),
+// specifications, the automation trigger and the persona lanes of a module collection are not
 // drawn with a marker, so a change in one of them is part of what its nearest marked owner is: the slice, or
 // for a persona lane the first module of its collection. Operations mark the slice the same way. Prose is
 // content: an edit to a `description` or `documentation` changes the element that carries it.

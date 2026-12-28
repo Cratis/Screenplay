@@ -5,7 +5,7 @@ import { SourceLocation } from '../Diagnostics/SourceLocation';
 import { PersonaSyntax } from '../Syntax/Authorization';
 import { PersonaCallerContribution } from '../Syntax/PersonaCallerContribution';
 import { PolicyConditionSyntax } from '../Syntax/Policies';
-import { synthesizePersonaCaller } from '../Syntax/PersonaCallers';
+import { personaReadsState, synthesizePersonaCaller, unsupportedNegation } from '../Syntax/PersonaCallers';
 import { ApplicationSyntax } from '../Syntax/Structure';
 
 interface Ambiguity {
@@ -18,7 +18,8 @@ interface Ambiguity {
 // locally, retaining partial ambiguities on refusal, without changing persona synthesis or its API.
 export function personaAmbiguities(persona: PersonaSyntax, application: ApplicationSyntax): readonly Ambiguity[] {
     const policies = persona.policies.map(name => application.policies?.find(policy => policy.name === name));
-    const refusedBeforeChoices = policies.some(policy => !policy || policy.condition === null || policy.code !== null || policy.file !== null || hasNegation(policy.condition));
+    const readsState = personaReadsState(persona, application);
+    const refusedBeforeChoices = policies.some(policy => !policy || policy.condition === null || policy.code !== null || policy.file !== null || unsupportedNegation(policy.condition, readsState) !== null);
     if (refusedBeforeChoices) return [];
     const required: PersonaCallerContribution[] = [];
     for (const policy of policies) if (!requiredAtoms(policy!.condition!, policy!.name, required, application)) return [];
@@ -28,11 +29,9 @@ export function personaAmbiguities(persona: PersonaSyntax, application: Applicat
     return ambiguities;
 }
 
-function hasNegation(condition: PolicyConditionSyntax): boolean {
-    return condition.kind === 'NotPolicyConditionSyntax' || condition.kind === 'LogicalPolicyConditionSyntax' && (hasNegation(condition.left) || hasNegation(condition.right));
-}
-
 function atom(condition: PolicyConditionSyntax, policy: string, values: PersonaCallerContribution[], application: ApplicationSyntax): boolean {
+    // A `not` over roles contributes nothing; the finished caller decides whether it holds.
+    if (condition.kind === 'NotPolicyConditionSyntax') return true;
     // Delegate atom acceptance and ordinal claim handling to the existing portable witness.
     const result = synthesizePersonaCaller({ kind: 'PersonaSyntax', name: '', description: null, policies: [policy], location: condition.location }, {
         ...application, policies: [{ kind: 'PolicySyntax', name: policy, condition, code: null, file: null, location: condition.location }],
@@ -59,7 +58,7 @@ function satisfied(condition: PolicyConditionSyntax, values: readonly PersonaCal
             return !condition.matchesSubject && target?.kind === 'LiteralExpressionSyntax' && typeof target.value === 'string' && values.some(value => value.kind === 'claim' && ordinalClaimKey(value.type!) === ordinalClaimKey(condition.claim) && value.value === target.value);
         }
     }
-    // Negations are refused before any choice is made, so only logical conditions remain.
+    // A `not` never counts as satisfied while choices are being made, exactly as in synthesis.
     return condition.kind === 'LogicalPolicyConditionSyntax' && (condition.operator === 'And' ? satisfied(condition.left, values) && satisfied(condition.right, values) : satisfied(condition.left, values) || satisfied(condition.right, values));
 }
 

@@ -58,6 +58,21 @@ public class when_admitting_constant_screen_data_filters
         Assert.False(DataJson(UiContractBuilder.For(model)).TryGetProperty("filters", out _));
     }
 
+    [Theory]
+    [InlineData("Time", "")]
+    [InlineData("OpeningTime", "concept OpeningTime : Time\n")]
+    void should_admit_a_short_time_of_day_in_its_canonical_spelling(string type, string concepts)
+    {
+        var source = concepts + Source.Replace("budget Decimal", $"budget {type}", StringComparison.Ordinal) + "            filter budget = \"08:30\"\n";
+        var workspace = ComparedModel.FromSources("Projects", new Dictionary<string, string> { ["projects.play"] = source }).Workspace;
+
+        var roundTripped = SemanticModelSerializer.Deserialize(SemanticModelSerializer.Serialize(Admit(workspace)));
+
+        var executable = DataJson(UiContractBuilder.For(roundTripped));
+        Assert.Equal(DataJson(UiContractBuilder.For(workspace)).GetRawText(), executable.GetRawText());
+        Assert.Equal("08:30:00.0000000", executable.GetProperty("filters")[0].GetProperty("value").GetString());
+    }
+
     static ExecutableSemanticModel Admit(Workspaces.ScreenplayWorkspace workspace)
     {
         var admitted = ExecutableScreens.Admit(workspace);

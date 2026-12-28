@@ -21,7 +21,8 @@ internal static partial class SemanticModelRead
         ["decimal"] = SemanticPrimitiveType.DecimalNumber,
         ["boolean"] = SemanticPrimitiveType.Boolean,
         ["date"] = SemanticPrimitiveType.Date,
-        ["dateTime"] = SemanticPrimitiveType.DateTime
+        ["dateTime"] = SemanticPrimitiveType.DateTime,
+        ["time"] = SemanticPrimitiveType.Time
     });
 
     static readonly DiscriminatorTable<SemanticTypeReferenceKind> _typeReferenceKinds = new("type reference kind", new()

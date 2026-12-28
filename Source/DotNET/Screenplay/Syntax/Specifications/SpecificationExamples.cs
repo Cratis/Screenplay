@@ -93,6 +93,7 @@ public static partial class SpecificationExamples
         internal EffectiveSpecificationApplication Expand()
         {
             foreach (var entry in _entries.Where(entry => entry.Node is SpecificationExampleSyntax)) ValidateExample(entry);
+            ValidateScenarios();
             var effective = _application with
             {
                 Modules = [.. _application.Modules.Select(module => module with { Features = [.. module.Features.Select(ExpandFeature)] })]
@@ -212,7 +213,7 @@ public static partial class SpecificationExamples
         {
             var example = (SpecificationExampleSyntax)entry.Node;
             if (_entries.Exists(other => other.Kind != "example" && other.Declaration.Name == example.Name) ||
-                _application.Imports.Any(import => import.Name == example.Name) || ConceptSyntax.PrimitiveTypes.Contains(example.Name))
+                _application.Imports.Any(import => import.Name == example.Name) || PrimitiveNames.In(_application).Contains(example.Name))
             {
                 _context.Error(DiagnosticCodes.SpecificationExampleNameCollision, $"Example '{example.Name}' collides with a type name; choose a distinct example name.", example.Location, DiagnosticArguments.Empty.With("example", DiagnosticArgument.Text(example.Name)));
             }
@@ -270,6 +271,24 @@ public static partial class SpecificationExamples
             foreach (var duplicate in values.GroupBy(value => value.Property, StringComparer.Ordinal).Where(group => group.Count() > 1))
             {
                 _context.Error(DiagnosticCodes.DuplicateSpecificationAssignment, $"Specification fixture assigns property '{duplicate.Key}' more than once.", location, DiagnosticArguments.Empty.With("property", DiagnosticArgument.Text(duplicate.Key)));
+            }
+        }
+
+        void ValidateScenarios()
+        {
+            var features = _application.Modules.SelectMany(module => ScreenplayValidator.AllFeaturesScoped(module.Features, [module.Name])).ToArray();
+            var incomplete = _deferImportedTypes && (_application.FileImports.Any() || _application.Modules.Any(module => module.FileImports.Any()) || features.Any(entry => entry.Feature.FileImports.Any()));
+            var validator = new ScenarioReferenceValidator(_declarations!, _context, incomplete);
+            foreach (var (feature, scope) in features)
+            {
+                foreach (var scenario in feature.Scenarios)
+                {
+                    validator.Validate(ExpandSpecification(scenario.Given, scope).Effective, scope);
+                    foreach (var step in scenario.Steps)
+                    {
+                        validator.Validate(ExpandSpecification(step.Body, scope).Effective, scope);
+                    }
+                }
             }
         }
 

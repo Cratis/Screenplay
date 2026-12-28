@@ -8,7 +8,8 @@ import { SourceLocation } from '../Diagnostics/SourceLocation';
 import { AuthorizeSyntax } from '../Syntax/Authorization';
 import { AvailableSyntax } from '../Syntax/Availability';
 import { addAvailabilityGate } from './AvailabilityParser';
-import { SpecificationExampleSyntax } from '../Syntax/Specifications';
+import { ScenarioSyntax, SpecificationExampleSyntax } from '../Syntax/Specifications';
+import { checkScenarioName, parseScenario, rejectMisplacedScenario } from './SpecificationParser';
 import { DependsOnSyntax, FeatureSyntax, FileImportSyntax, SliceSyntax } from '../Syntax/Structure';
 import { pattern } from '../Text/patterns';
 import { combineAuthorize, parseAuthorize, recordAuthorizationRefusal } from './AuthorizeParser';
@@ -50,6 +51,8 @@ export class FeatureBody {
     readonly #features: FeatureSyntax[] = [];
     readonly #contributions: ContributionSyntax[] = [];
     readonly #slices: SliceSyntax[] = [];
+    readonly #scenarios: ScenarioSyntax[] = [];
+    readonly #scenarioNames = new Set<string>();
     readonly #examples: SpecificationExampleSyntax[] = [];
     readonly #fileImports: FileImportSyntax[] = [];
     readonly #dependsOn: DependsOnSyntax[] = [];
@@ -124,6 +127,14 @@ export class FeatureBody {
             case 'contribute':
                 this.#contributions.push(parseContribution(context, line));
                 return true;
+            case 'scenario': {
+                const scenario = parseScenario(context, line);
+                checkScenarioName(context, this.#scenarioNames, scenario.name, 'scenario', scenario.location);
+                this.#scenarios.push(scenario);
+                return true;
+            }
+            case 'step':
+                return rejectMisplacedScenario(context, line);
             case 'slice':
                 this.#slices.push(parseSlice(context, line));
                 return true;
@@ -166,6 +177,7 @@ export class FeatureBody {
             features: this.#features,
             slices: this.#slices,
             examples: this.#examples,
+            ...(this.#scenarios.length === 0 ? {} : { scenarios: this.#scenarios }),
             fileImports: this.#fileImports,
             isPlacement,
             location,

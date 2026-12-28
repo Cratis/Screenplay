@@ -71,6 +71,10 @@ public partial class ScreenplayPrinter
                 {
                     WriteAutoMap(writer, all.AutoMap, all);
                     WriteMappings(writer, all.Mappings, ReservedWords.None);
+                    if (all.IncludeUnmatchedJoins)
+                    {
+                        writer.DirectiveLine("include unmatched joins", all, "include unmatched joins");
+                    }
                 }
 
                 break;

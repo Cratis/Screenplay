@@ -49,7 +49,43 @@ describe('when using persona callers', () => {
     it('does not expand claim type casing', () => expect(synthesize('claim "ß" matches "A" and claim "SS" matches "A"').caller?.claims).toHaveLength(2));
     it('skips a nonliteral alternative', () => expect(synthesize('claim "owner" matches subject or role "B"').caller?.roles).toEqual(['B']));
     it('refuses a required nonliteral claim', () => expect(synthesize('role "A" and claim "owner" matches subject').refusal?.reason).toBe('nonLiteralClaim'));
-    it('refuses negation even in an unused alternative', () => expect(synthesize('role "A" or not role "B"').refusal?.reason).toBe('negation'));
+    it.each<[string[], string[]]>([
+        [['role "Clerk" and not role "Guest"'], ['Clerk']],
+        [['not role "Guest"'], []],
+        [['role "A" or not role "B"'], ['A']],
+        [['not role "B" or role "A"'], []],
+        [['role "A" and not (role "B" or role "C")'], ['A']],
+        [['role "A" and not (role "A" and role "B")'], ['A']],
+        [['role "A" and not not role "A"'], ['A']],
+        [['role "C" or not role "X"', 'role "X" or role "Y"'], ['C', 'X']],
+    ])('builds a caller without the excluded roles for %j', (conditions, roles) => expect(synthesize(...conditions).caller?.roles).toEqual(roles));
+    it.each<[string[]]>([
+        [['role "Clerk" and not role "Guest"', 'role "Guest"']],
+        [['role "Guest"', 'role "Clerk" and not role "Guest"']],
+        [['role "A" and not role "A"']],
+        [['not not role "A"']],
+        [['not role "B" or role "C"', 'role "B"']],
+        [['role "A" and not claim "kind" matches "service"']],
+        [['not authenticated']],
+        [['not group "Guests"']],
+        [['role "A" or not claim "kind" matches "service"']],
+        [['role "A" and not (role "B" or authenticated)']],
+        [['role "A" and not not claim "kind" matches "service"']],
+    ])('refuses a negation it cannot satisfy for %j', conditions => {
+        const result = synthesize(...conditions);
+        expect(result.caller).toBeNull();
+        expect(result.refusal?.reason).toBe('negation');
+    });
+    it('refuses an exclusion in a policy that reads state', () => {
+        const application = parse('module M\n  feature F\n    slice StateView S\n      readmodel Article\n        slug String key\n        author String\npolicy P\n  reads Article as article by slug\n  require not role "Guest" or article.author == $identity.id\npersona Person\n  policy P').value;
+        expect(application.policies![0].condition?.kind).toBe('LogicalPolicyConditionSyntax');
+        expect(synthesizePersonaCaller(application.personas[0], application).refusal?.reason).toBe('negation');
+    });
+    it.each([['Reader', 'Excluder'], ['Excluder', 'Reader']])('refuses an exclusion when another policy reads state, declared as %s then %s', (first, second) => {
+        const application = parse(`module M\n  feature F\n    slice StateView S\n      readmodel Article\n        slug String key\n        author String\npolicy Reader\n  reads Article as article by slug\n  require role "Clerk" or article.author == $identity.id\npolicy Excluder\n  require not role "Guest"\npersona Person\n  policy ${first}\n  policy ${second}`).value;
+        expect(synthesizePersonaCaller(application.personas[0], application).refusal).toMatchObject({ policy: 'Excluder', reason: 'negation' });
+    });
+    it('names the policy that excludes a required role', () => expect(synthesize('role "Guest"', 'role "Clerk" and not role "Guest"').refusal?.policy).toBe('P1'));
     it('uses the first unbuildable reason', () => expect(synthesize('claim "http://schemas.microsoft.com/ws/2008/06/identity/claims/role" matches "A" or claim "owner" matches subject').refusal?.reason).toBe('roleClaim'));
     it('refuses policyless personas', () => expect(synthesize().refusal?.reason).toBe('noPolicies'));
     it('refuses missing and opaque policies', () => {

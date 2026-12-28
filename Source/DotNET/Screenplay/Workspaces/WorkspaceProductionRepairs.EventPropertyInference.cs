@@ -59,6 +59,7 @@ internal static partial class WorkspaceProductionRepairs
         return type.IsCollection || type.IsOptional || types.Length != 1 ? null : types[0];
     }
 
-    static bool KnownType(WorkspaceSyntaxIndex index, string name) => ConceptSyntax.PrimitiveTypes.Contains(name) ||
+    static bool KnownType(WorkspaceSyntaxIndex index, string name) => PrimitiveNames.Reserved.Contains(name) ||
+        (name == PrimitiveNames.Time && !PrimitiveNames.Claims(index.Entries.Select(entry => entry.Node))) ||
         index.Entries.Count(entry => (entry.Node is ConceptSyntax concept && concept.Name == name) || (entry.Node is TypeSyntax type && type.Name == name)) == 1;
 }

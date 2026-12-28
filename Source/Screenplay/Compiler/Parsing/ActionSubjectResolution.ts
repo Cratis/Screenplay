@@ -4,7 +4,7 @@
 import { Diagnostic } from '../Diagnostics/Diagnostic';
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import type { CompilationResult } from '../ScreenplayCompiler';
-import { ApplicationSyntax, FeatureSyntax, SliceSyntax } from '../Syntax/Structure';
+import { ApplicationSyntax, FeatureSyntax, ModuleSyntax, SliceSyntax } from '../Syntax/Structure';
 import { ScreenActionSyntax, ScreenDirectiveSyntax, ScreenGuardedActionSyntax, ScreenSyntax, ToolbarItemSyntax } from '../Syntax/Screens';
 import { RefusalDeclarations } from './RefusalDeclarations';
 import { ActionSubjectContext, ActionSubjectInputs } from './ActionSubjectInputs';
@@ -19,7 +19,8 @@ export interface ActionSubjectEvidence {
 
 export function resolveActionSubjectApplication(application: ApplicationSyntax, observe?: (evidence: ActionSubjectEvidence) => void): CompilationResult<ApplicationSyntax> {
     const diagnostics: Diagnostic[] = [];
-    const resolver = new ActionSubjectInputs(new RefusalDeclarations(application), diagnostics);
+    const declarations = new RefusalDeclarations(application);
+    const resolver = new ActionSubjectInputs(declarations, diagnostics);
     const hasSubject = (context: ActionSubjectContext, guarded: boolean): boolean => {
         if (context.data.length === 1) return true;
         const message = unresolvedSubjectMessage(context.data, guarded);
@@ -77,11 +78,21 @@ export function resolveActionSubjectApplication(application: ApplicationSyntax, 
             }
         });
     };
-    const screen = (node: ScreenSyntax, slice: SliceSyntax): ScreenSyntax => {
-        const context = { data: [], tables: [], slice, location: node.location };
+    const screen = (node: ScreenSyntax, scope: readonly string[]): ScreenSyntax => {
+        const context = { data: [], tables: [], scope, location: node.location };
         return { ...node, directives: body(node.directives, context), ...(node.contributions === undefined ? {} : { contributions: node.contributions.map(contribution => ({ ...contribution, directives: body(contribution.directives, context) })) }) };
     };
-    const feature = (node: FeatureSyntax): FeatureSyntax => ({ ...node, features: node.features.map(feature), slices: node.slices.map(slice => ({ ...slice, screens: slice.screens.map(node => screen(node, slice)) })) });
-    const value = { ...application, modules: application.modules.map(module => ({ ...module, features: module.features.map(feature) })) };
+    const screens = (owner: ApplicationSyntax | ModuleSyntax | FeatureSyntax, scope: readonly string[]) =>
+        owner.screens === undefined ? {} : { screens: owner.screens.map(node => screen(node, scope)) };
+    const slice = (node: SliceSyntax): SliceSyntax => ({ ...node, screens: node.screens.map(screenNode => screen(screenNode, declarations.scopeOf(node))) });
+    const feature = (node: FeatureSyntax, parent: readonly string[]): FeatureSyntax => {
+        const scope = [...parent, node.name];
+        return { ...node, ...screens(node, scope), features: node.features.map(child => feature(child, scope)), slices: node.slices.map(slice) };
+    };
+    const module = (node: ModuleSyntax): ModuleSyntax => {
+        const scope = [node.name];
+        return { ...node, ...screens(node, scope), features: node.features.map(child => feature(child, scope)) };
+    };
+    const value = { ...application, ...screens(application, []), modules: application.modules.map(module) };
     return { value, diagnostics, success: !diagnostics.some(diagnostic => diagnostic.severity === 'error') };
 }

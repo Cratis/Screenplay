@@ -22,7 +22,11 @@ public static class ApiAuthorizationText
         ArgumentNullException.ThrowIfNull(application);
         if (authorization is null) return ApiAuthorization.Open;
         var policies = new List<string>();
-        var expression = Expression(authorization, policies, null);
+        var variants = References(authorization).GroupBy(reference => reference.Name, StringComparer.Ordinal)
+            .Where(group => group.Skip(1).Any(reference => !reference.Mappings.SequenceEqual(group.First().Mappings)))
+            .Select(group => group.Key)
+            .ToHashSet(StringComparer.Ordinal);
+        var expression = Expression(authorization, policies, variants, null);
         return new(false, expression, [.. policies]);
     }
 
@@ -40,16 +44,25 @@ public static class ApiAuthorizationText
     /// <returns>Each policy name with its condition as text.</returns>
     internal static ImmutableArray<(string Name, string Condition)> Policies(SemanticApplication application) =>
         [.. application.Policies.Select(policy => (policy.Name, Condition(policy.Condition)))];
-    static string Expression(SemanticAuthorization authorization, List<string> policies, SemanticLogicalOperator? parent)
+    static IEnumerable<SemanticPolicyReference> References(SemanticAuthorization authorization) => authorization switch
+    {
+        SemanticPolicyReference reference => [reference],
+        SemanticLogicalAuthorization logical => References(logical.Left).Concat(References(logical.Right)),
+        _ => []
+    };
+
+    static string Expression(SemanticAuthorization authorization, List<string> policies, HashSet<string> variants, SemanticLogicalOperator? parent)
     {
         switch (authorization)
         {
             case SemanticPolicyReference reference:
                 if (!policies.Contains(reference.Name, StringComparer.Ordinal)) policies.Add(reference.Name);
-                return reference.Name;
+                return !variants.Contains(reference.Name) || reference.Mappings.IsDefaultOrEmpty
+                    ? reference.Name
+                    : $"{reference.Name} ({string.Join(", ", reference.Mappings.Select(mapping => $"{mapping.Input} = {mapping.Property}"))})";
             case SemanticLogicalAuthorization logical:
-                // A module, feature and declaration that require the same policy read as one requirement.
-                var operands = Operands(logical, logical.Operator).Select(operand => Expression(operand, policies, logical.Operator)).Distinct(StringComparer.Ordinal).ToArray();
+                // Identical requirements read as one; the same policy with different mappings does not.
+                var operands = Operands(logical, logical.Operator).Select(operand => Expression(operand, policies, variants, logical.Operator)).Distinct(StringComparer.Ordinal).ToArray();
                 var text = string.Join($" {Operator(logical.Operator)} ", operands);
                 return operands.Length == 1 || parent is null || parent == logical.Operator ? text : $"({text})";
             default:

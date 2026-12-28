@@ -10,9 +10,11 @@ import type { QuerySyntax } from '../Syntax/Queries';
 import type { SliceSyntax } from '../Syntax/Structure';
 import type { ParserContext } from './ParserContext';
 import { projectionShapes } from './ProjectionShapes';
+import { computedResultProperty } from './QueryComputedFieldValidator';
 import { queryToneFields } from './QueryToneValidator';
 import type { RefusalDeclarations } from './RefusalDeclarations';
 import { referenceDirectives, resolveScreen, ScopedScreen } from './ScopedScreens';
+import { primitiveTypeNamesIn } from './PrimitiveNames';
 
 type Need = ScreenNeedSyntax & { readonly name: string };
 const queriesOf = (slice: SliceSyntax) => slice.queries;
@@ -112,7 +114,7 @@ class ProvisionValidator {
     constructor(private readonly declarations: RefusalDeclarations, private readonly context: ParserContext) {
         const application = declarations.application;
         this.shapes = projectionShapes(application, declarations.slices);
-        this.knownTypes = new Set(['Uuid', 'String', 'Int', 'Decimal', 'Bool', 'Date', 'DateTime', ...application.concepts.map(concept => concept.name), ...application.types.map(type => type.name)]);
+        this.knownTypes = new Set([...primitiveTypeNamesIn(application), ...application.concepts.map(concept => concept.name), ...application.types.map(type => type.name)]);
     }
 
     check(screen: ScreenSyntax, scope: readonly string[], adoption: UsesScreenSyntax): Set<string> {
@@ -177,7 +179,7 @@ class ProvisionValidator {
         }
         const row = this.shapes.viewProperties(query.returnType.name, scope);
         if (row === null) return;
-        const properties = [...row, ...(query.tones ?? []).flatMap(queryToneFields)];
+        const properties = [...row, ...(query.tones ?? []).flatMap(queryToneFields), ...(query.computedFields ?? []).map(field => computedResultProperty(field, row))];
         const check = { query, need, provision, properties };
         for (const field of fields) this.checkField(check, field, explicit.get(field));
     }

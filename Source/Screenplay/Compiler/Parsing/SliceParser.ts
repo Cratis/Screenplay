@@ -48,7 +48,7 @@ import { parseScreen } from './ScreenParser';
 import { isScreenAdoption, parseScreenAdoption } from './ScreenAdoptionParser';
 import type { UsesScreenSyntax } from '../Syntax/Shapes';
 import { parseExample } from './SpecificationExampleParser';
-import { parseSpecification } from './SpecificationParser';
+import { parseSpecification, rejectMisplacedScenario } from './SpecificationParser';
 import { locationOf, SourceLine } from './SourceLine';
 
 const directives = [
@@ -147,6 +147,8 @@ export function parseSlice(context: ParserContext, line: SourceLine): SliceSynta
             graphs.push(parseGraph(context, child));
         } else if (keyword === 'capture') {
             captures.push(parseCapture(context, child));
+        } else if (keyword === 'scenario' || keyword === 'step') {
+            rejectMisplacedScenario(context, child);
         } else if (keyword === 'runs') {
             misplacedReactionIdentity(context, child);
         } else if (keyword === 'reaction') {

@@ -61,6 +61,19 @@ internal static class AvailabilityValidator
         return collector.Gates;
     }
 
+    /// <summary>
+    /// Reports a query's first availability gate when the query is answered by a performer.
+    /// </summary>
+    /// <param name="query">The query to check.</param>
+    /// <returns>An error at the gate, or <c>null</c> when the query can be admitted.</returns>
+    internal static Diagnostic? PerformedQueryGateDiagnostic(QuerySyntax query) =>
+        query.Performer is not null && query.Available.FirstOrDefault() is { } gate
+            ? Diagnostic.Error(
+                DiagnosticCodes.PerformedQueryAvailabilityNotSupported,
+                $"Query '{query.Name}' cannot declare 'available' with a performer. Put 'available' on the enclosing slice, or answer the query without a performer.",
+                gate.Location)
+            : null;
+
     static Dictionary<string, SourceLocation> Declare<T>(
         IEnumerable<T> declarations,
         Func<T, string> name,

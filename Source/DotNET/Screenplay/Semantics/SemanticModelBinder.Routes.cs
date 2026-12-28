@@ -39,12 +39,13 @@ public sealed partial class SemanticModelBinder
                 }
             }
             if (!ValidateRouteShape(stream, route.StreamId, route.StreamIdParts, route.Location)) return null;
-            var scalar = route.StreamId is null ? null : BindRouteExpression(route.StreamId.Source, stream.StreamIdType!, properties, command.Name);
+            var scalar = route.StreamId is null ? null : BindRouteExpression(route.StreamId.Source, stream.StreamIdType!, properties, command.Name, stream.StreamIdPrefix, null);
             var parts = ImmutableArray.CreateBuilder<SemanticCommandRoutePart>();
-            foreach (var declaration in stream.StreamIdParts)
+            for (var index = 0; index < stream.StreamIdParts.Length; index++)
             {
+                var declaration = stream.StreamIdParts[index];
                 var mapping = route.StreamIdParts.Single(part => string.Equals(part.Property, declaration.Name, StringComparison.Ordinal));
-                if (BindRouteExpression(mapping.Source, declaration.Type, properties, command.Name) is { } expression)
+                if (BindRouteExpression(mapping.Source, declaration.Type, properties, command.Name, stream.StreamIdPrefix, index) is { } expression)
                 {
                     parts.Add(new(declaration.Name, expression));
                 }
@@ -60,7 +61,7 @@ public sealed partial class SemanticModelBinder
             if (elementType != identifier) Error(DiagnosticCodes.InvalidSemanticBinding, "Possible-event destination element type must match its routed source's identifier type.", location);
         }
 
-        SemanticExpression? BindRouteExpression(ExpressionSyntax expression, SemanticTypeReference type, Dictionary<string, SemanticProperty> properties, string command)
+        SemanticExpression? BindRouteExpression(ExpressionSyntax expression, SemanticTypeReference type, Dictionary<string, SemanticProperty> properties, string command, string? prefix, int? partIndex)
         {
             if (expression is PathExpressionSyntax path)
             {
@@ -77,12 +78,12 @@ public sealed partial class SemanticModelBinder
 
                 return SemanticExpression.Property(SemanticExpressionRootKind.Command, property.Id);
             }
-            var literal = BindRouteValue(expression, type);
+            var literal = BindRouteValue(expression, type, prefix, partIndex);
 
             return literal is null ? null : SemanticExpression.FromValue(literal);
         }
 
-        SemanticValue? BindRouteValue(ExpressionSyntax expression, SemanticTypeReference type)
+        SemanticValue? BindRouteValue(ExpressionSyntax expression, SemanticTypeReference type, string? prefix, int? partIndex)
         {
             if (expression is not LiteralExpressionSyntax literal)
             {
@@ -90,9 +91,10 @@ public sealed partial class SemanticModelBinder
                 return null;
             }
             var value = BindRouteLiteral(literal);
-            var stream = new SemanticEventStream(default, "Literal", "Literal") { StreamIdType = type };
+            var stream = new SemanticEventStream(default, "Literal", "Literal") { StreamIdType = type, StreamIdPrefix = partIndex is null ? prefix : null };
             var source = new SemanticEventSource(default, "Literal", "Literal", []);
-            if (!SemanticEventRouting.TryFormat(source, stream, value, [], _routeConcepts, out _, out var failure))
+            if (!SemanticEventRouting.TryFormat(source, stream, value, [], _routeConcepts, out var route, out var failure) ||
+                (prefix is not null && partIndex is not null && !SemanticStreamIdFormatter.TryPrefixCompositePart(prefix, partIndex == 0, route!.StreamId!, out failure)))
             {
                 Error(DiagnosticCodes.InvalidSemanticBinding, SemanticStreamIdFormatter.FailureMessage(failure), expression.Location);
                 return null;
@@ -134,12 +136,13 @@ public sealed partial class SemanticModelBinder
             if (fixture.Stream is not { } route || ResolveRoute(route.EventSource, route.Stream, route.Location) is not { } resolved) return null;
             var (source, stream) = resolved;
             if (!ValidateRouteShape(stream, route.StreamId, route.StreamIdParts, route.Location)) return null;
-            var scalar = route.StreamId is null ? null : BindRouteValue(route.StreamId.Source, stream.StreamIdType!);
+            var scalar = route.StreamId is null ? null : BindRouteValue(route.StreamId.Source, stream.StreamIdType!, stream.StreamIdPrefix, null);
             var parts = ImmutableArray.CreateBuilder<SemanticFixtureRoutePart>();
-            foreach (var declaration in stream.StreamIdParts)
+            for (var index = 0; index < stream.StreamIdParts.Length; index++)
             {
+                var declaration = stream.StreamIdParts[index];
                 var mapping = route.StreamIdParts.Single(part => string.Equals(part.Property, declaration.Name, StringComparison.Ordinal));
-                if (BindRouteValue(mapping.Source, declaration.Type) is { } value) parts.Add(new(declaration.Name, value));
+                if (BindRouteValue(mapping.Source, declaration.Type, stream.StreamIdPrefix, index) is { } value) parts.Add(new(declaration.Name, value));
             }
             var bound = new SemanticFixtureRoute(source.Id, stream.Id) { StreamId = scalar, StreamIdParts = parts.ToImmutable() };
             _routedFixtures.Add(bound, fixture);

@@ -15,6 +15,8 @@ import { ApplicationSyntax } from '../Syntax/Structure';
 import { SyntaxNode } from '../Syntax/SyntaxNode';
 import { AbilitySyntax } from '../Syntax/SystemSyntax';
 import { ParserContext } from './ParserContext';
+import { claimsTime } from './PrimitiveNames';
+import { isTimeOfDay } from './TimeOfDay';
 
 const reservedOutlets: ReadonlySet<string> = new Set(['next', 'refused', 'failed', 'returned', 'expired']);
 const valueless: ReadonlySet<string> = new Set(['failed', 'expired']);
@@ -27,6 +29,8 @@ const isAbilityTarget = (target: string | null | undefined): boolean => target?.
 export function validateInvocations(application: ApplicationSyntax, context: ParserContext): void {
     const concepts = new Map<string, string>();
     for (const concept of application.concepts) if (!concepts.has(concept.name)) concepts.set(concept.name, concept.type);
+    // A composite type or import named 'Time' holds no primitive literal to check.
+    if (claimsTime(application) && !concepts.has('Time')) concepts.set('Time', '');
     const abilities = new Map<string, AbilitySyntax>();
     for (const system of application.systems ?? []) {
         for (const ability of system.abilities) if (!abilities.has(`${system.name}.${ability.name}`)) abilities.set(`${system.name}.${ability.name}`, ability);
@@ -189,6 +193,7 @@ function literalFits(source: ExpressionSyntax, type: TypeRefSyntax, concepts: Re
     const value = source.value;
     switch (concepts.get(type.name) ?? type.name) {
         case 'String': case 'Uuid': case 'Date': case 'DateTime': return typeof value === 'string';
+        case 'Time': return typeof value === 'string' && isTimeOfDay(value);
         case 'Bool': return typeof value === 'boolean';
         case 'Int': case 'Decimal': return typeof value !== 'string' && typeof value !== 'boolean';
         default: return true;

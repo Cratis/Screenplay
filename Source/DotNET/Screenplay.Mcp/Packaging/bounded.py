@@ -52,7 +52,7 @@ def run_bounded(command, timeout, label):
         process.wait()
         raise PackagingToolTimedOut(
             f"{label} did not exit within {timeout} seconds and was stopped with its child processes; "
-            "its output is not trusted and packaging stops here") from None
+            "its output is not trusted") from None
     except BaseException:
         _kill_tree(process)
         process.wait()

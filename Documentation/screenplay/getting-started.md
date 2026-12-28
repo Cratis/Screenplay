@@ -61,6 +61,8 @@ With the [CLI installed](tool.md#install-the-cli), start a new model:
 screenplay init my-library
 ```
 
+`screenplay init` needs tool version 7.37.0 or later. Run `screenplay --version` to check.
+
 Open `my-library/application.play` in VS Code, or paste its contents over the standalone editor's sample. The generated preamble makes two execution choices: `command reads protected` selects [protected command reads](commands.md#what-reads-guarantees), and `reaction batches atomic` selects [atomic production batches](reactions.md#atomic-production-batches). They require executable semantic model (ESM) v25 or later; any target you later choose must admit that version.
 
 Keep the two preamble lines and replace the starter comment with the `concept` and `module` declarations shown below. The `Library` module contains a `Lending` feature, with a slice for borrowing a book. A slice groups declarations for one behavior. Indentation defines the structure: each declaration owns what is indented beneath it.
@@ -71,6 +73,7 @@ command reads protected
 
 concept BookId : Uuid
 concept MemberId : Uuid
+concept LoanId : Uuid
 
 module Library
 
@@ -79,21 +82,21 @@ module Library
     slice StateChange BorrowBook
 ```
 
-After `slice`, completions offer `StateChange`, `StateView`, `Automation`, and `Translate`. Choose `StateChange` here because borrowing a book accepts a command and records what happened. The `BookId` and `MemberId` concepts give those identifiers distinct types based on `Uuid`.
+After `slice`, completions offer `StateChange`, `StateView`, `Automation`, and `Translate`. Choose `StateChange` here because borrowing a book accepts a command and records what happened. The `BookId`, `MemberId` and `LoanId` concepts give those identifiers distinct types based on `Uuid`.
 
 ## Add the command and the event
 
-Replace the empty `BorrowBook` slice with the declarations below, keeping the module and feature above it. The command takes a book and member identifier; the event records the borrowing and when it happened.
+Replace the empty `BorrowBook` slice with the declarations below, keeping the module and feature above it. The command takes a book and member identifier; the event records the borrowing and when it happened. Each borrowing is a loan with its own identifier, which the system generates, and a small screen lets a member issue the command.
 
 ```screenplay
     slice StateChange BorrowBook
       command BorrowBook
+        loanId     LoanId generated identifier
         bookId     BookId
         borrowedBy MemberId
         authorize  IsMember
-        validate
-          bookId not empty  message "A book is required"
         produces BookBorrowed
+          for loanId
           bookId       = bookId
           borrowedBy   = borrowedBy
           borrowedAt   = $context.occurred
@@ -102,9 +105,20 @@ Replace the empty `BorrowBook` slice with the declarations below, keeping the mo
         bookId     BookId
         borrowedBy MemberId
         borrowedAt DateTime
+
+      screen BorrowBook
+        action BorrowBook for screen
 ```
 
-Read the command from top to bottom: `authorize` names who may call it, `validate` states the input rule, and `produces` maps values into the event. `$context.occurred` supplies the occurrence time. The event-source identity belongs to the surrounding context rather than being an identity declared by the event payload.
+Read the command from top to bottom: `authorize` names who may call it, and `produces` maps values into the event. `$context.occurred` supplies the occurrence time.
+
+Three lines make the model complete enough to check with the command-line tool:
+
+- `loanId LoanId generated identifier` declares an identifier that the system generates for each call. The caller does not supply it.
+- `for loanId` makes that identifier the event's source: the loan that the `BookBorrowed` event belongs to. The event payload does not repeat it.
+- The `BorrowBook` screen has one action that issues the command. Without it, the compiler warns that no screen or other part of the model can issue `BorrowBook`.
+
+This command has no `validate` rule. A rule such as `bookId not empty` does not apply, because `not empty` checks text or collections and `BookId` is a `Uuid`. [Commands and events](commands.md) covers the validation rules that fit each type.
 
 ## Watch a mistake get caught
 
@@ -145,8 +159,8 @@ The `readmodel` declares the view's fields, with `bookId` identifying each insta
 
 ## What you've built
 
-You can now follow the borrowing behavior through two connected slices: a command records an event, and a projection describes the view a screen reads. Authorization and validation sit beside the command. The model is readable by people and AI agents, but editor feedback alone does not establish executable binding or target support.
+You can now follow the borrowing behavior through two connected slices: a command records an event, and a projection describes the view a screen reads. Authorization and validation sit beside the command. The model is readable by people and AI agents, but editor feedback alone does not establish executable binding or target support; running its specifications checks the first.
 
-Use [Modules, features, and slices](slices.md) to decide where the next behavior belongs, then [Specifications](specifications.md) to describe its expected outcomes. The [language overview](overview.md) is the reference map. For the modeling trade-offs, read [Why Screenplay](./why-screenplay.mdx); use the [Glossary](./glossary.md) for unfamiliar terms.
+Next, [verify your model](verify-your-model.md): add specifications and run them with the `screenplay` tool, with no application or services. Use [Modules, features, and slices](slices.md) to decide where the next behavior belongs, then [Specifications](specifications.md) to describe its expected outcomes. The [language overview](overview.md) is the reference map. For the modeling trade-offs, read [Why Screenplay](./why-screenplay.mdx); use the [Glossary](./glossary.md) for unfamiliar terms.
 
-To see a supported model run, follow the separate [Cratis Stage sandbox walkthrough](/stage/docker/), which supplies its own model and prerequisites. Stage is not a production host: state is held in memory and lost on container restart. Check admission diagnostics and bind published ports to `127.0.0.1`.
+To go further and see a supported model run as an application, follow the separate [Cratis Stage sandbox walkthrough](/stage/docker/), which supplies its own model and prerequisites. Stage is not a production host: state is held in memory and lost on container restart. Check admission diagnostics and bind published ports to `127.0.0.1`.

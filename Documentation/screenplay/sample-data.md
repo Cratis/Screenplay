@@ -37,7 +37,7 @@ The C# compiler checks authored fields against the matching read model, or again
 
 | Property type | Accepted literal |
 | --- | --- |
-| Text, `Uuid`, `Date`, `DateTime` | A quoted string. |
+| Text, `Uuid`, `Date`, `DateTime`, `Time` | A quoted string. A [`Time`](concepts.md#time-of-day) is `"HH:mm"` to `"HH:mm:ss.fffffff"`. |
 | Enum concept | A quoted value from the concept's declared values. |
 | `Int` | A whole number. |
 | `Decimal` | A number. |

@@ -15,6 +15,7 @@ import { ScreenplaySyntaxWalker } from '../Syntax/ScreenplaySyntaxWalker';
 import { ApplicationSyntax, FeatureSyntax, ModuleSyntax, SliceSyntax } from '../Syntax/Structure';
 import { TypeRefSyntax } from '../Syntax/Declarations';
 import { ParserContext } from './ParserContext';
+import { primitiveTypeNames } from './PrimitiveNames';
 
 // The names a provide may not use: the built-in $context members and the job-specific ones.
 export const reservedProvideNames: ReadonlySet<string> = new Set(['tenant', 'identity', 'causedBy', 'causation', 'occurred', 'audiences', 'command', 'arguments']);
@@ -47,7 +48,7 @@ export function provideReadNames(source: ProvideSourceSyntax): string[] {
 const contextRoot = (expression: ContextExpressionSyntax): string => expression.path.split('.')[0];
 
 function knownTypes(application: ApplicationSyntax, resolver: AuthoringProductionResolver): Set<string> {
-    const known = new Set(['Uuid', 'String', 'Int', 'Decimal', 'Bool', 'Date', 'DateTime', ...application.concepts.map(concept => concept.name), ...application.types.map(type => type.name), ...application.imports.map(imported => imported.qualifiedName.split('.').at(-1)!)]);
+    const known = new Set([...primitiveTypeNames, ...application.concepts.map(concept => concept.name), ...application.types.map(type => type.name), ...application.imports.map(imported => imported.qualifiedName.split('.').at(-1)!)]);
     for (const { slice } of resolver.slices) {
         for (const model of slice.readModels) known.add(model.name);
         for (const projection of slice.projections) {

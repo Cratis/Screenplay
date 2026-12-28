@@ -22,7 +22,10 @@ public sealed partial class SemanticModelBinder
         var context = new BindingContext("GenerationInspection", application, documents, new Dictionary<SyntaxNode, EffectiveSpecificationStep>(), expansion, year);
         try
         {
-            return (context.InspectConceptDeclaration(concept, assumeGenerated), [.. context.Diagnostics]);
+            var inspected = context.InspectConceptDeclaration(concept, assumeGenerated);
+
+            // A rule whose literal lies outside the Decimal range binds to a placeholder; never return or prove it.
+            return (context.NumberLiteralOutOfRange ? null : inspected, [.. context.Diagnostics]);
         }
         catch (InvalidSemanticContract error)
         {

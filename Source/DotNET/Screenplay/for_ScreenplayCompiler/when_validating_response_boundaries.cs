@@ -90,6 +90,19 @@ public class when_validating_response_boundaries : given.a_compiler
     }
 
     [Theory]
+    [InlineData("value Time", "then returns \"opaque\"")]
+    [InlineData("value Time", "then returns\n          result = \"opaque\"")]
+    [InlineData("value Payload", "then returns value\n          opensAt = \"opaque\"")]
+    void should_leave_a_value_of_an_imported_time_unresolved(string property, string expectation)
+    {
+        var response = expectation.Contains("result =", StringComparison.Ordinal) ? "returns\n          result = value" : "returns value";
+        var source = "type Payload\n  opensAt Time\n" + Prefix + $"      command C\n        {property}\n        {response}\n      specification Accepts\n        when C\n        {expectation}";
+
+        _compiler.Compile("import External.Time\n" + source).Diagnostics.Any(diagnostic => diagnostic.Code == "PLAY0491").ShouldBeFalse();
+        _compiler.Compile(source).Diagnostics.Any(diagnostic => diagnostic.Code == "PLAY0491").ShouldBeTrue();
+    }
+
+    [Theory]
     [InlineData("")]
     [InlineData("import External.Enum\n")]
     void should_keep_unresolved_enum_shapes_unknown(string import)

@@ -13,6 +13,8 @@ public sealed partial class SemanticModelBinder
 {
     private sealed partial class BindingContext
     {
+        const string CommandValue = "specification command";
+
         enum SpecificationNullPolicy
         {
             Forbidden,
@@ -44,7 +46,7 @@ public sealed partial class SemanticModelBinder
         }
 
         static bool IsFactValue(string description) =>
-            string.Equals(description, "specification command", StringComparison.Ordinal) ||
+            string.Equals(description, CommandValue, StringComparison.Ordinal) ||
             string.Equals(description, "specification event", StringComparison.Ordinal);
 
         // Keep binding after a failure so that each item or member can report its diagnostics in authored order.
@@ -125,7 +127,10 @@ public sealed partial class SemanticModelBinder
         {
             if (context.NullPolicy == SpecificationNullPolicy.Fact)
             {
-                Error(DiagnosticCodes.NullSpecificationFact, $"A {context.Description} cannot contain null: in Chronicle, an optional fact is a separate event.", expression.Location);
+                var guidance = context.Description == CommandValue
+                    ? ". Omit an optional property to leave it absent; use 'produces when <property> != null' to record a fact only when it is supplied."
+                    : ": in Chronicle, an optional fact is a separate event.";
+                Error(DiagnosticCodes.NullSpecificationFact, $"A {context.Description} cannot contain null{guidance}", expression.Location);
             }
             else
             {
@@ -180,8 +185,10 @@ public sealed partial class SemanticModelBinder
                 _ => RejectNonportableValue(expression, context)
             };
 
-        SemanticValue BindSpecificationLiteral(LiteralExpressionSyntax literal, SemanticTypeReference target, SpecificationValueContext context) =>
-            BindSpecificationInstant(literal, target) ?? (context.RouteLiteral ? BindRouteLiteral(literal) : BindLiteral(literal));
+        // Graph specification values are not type-checked afterwards, so what is not a time of day is refused here.
+        SemanticValue? BindSpecificationLiteral(LiteralExpressionSyntax literal, SemanticTypeReference target, SpecificationValueContext context) =>
+            _bindingGraphSpecification && IsTimeTarget(target) ? BindDateLiteral(literal, SemanticPrimitiveType.Time) :
+            BindSpecificationInstant(literal, target) ?? BindSpecificationTime(literal, target) ?? (context.RouteLiteral ? BindRouteLiteral(literal) : BindLiteral(literal));
 
         // Normalize instant spellings before falling back to ordinary or route literal binding.
         SemanticValue? BindSpecificationInstant(LiteralExpressionSyntax literal, SemanticTypeReference target)
@@ -192,6 +199,21 @@ public sealed partial class SemanticModelBinder
             }
 
             return TryParseSpecificationInstant(text, out var instant) ? FormatSpecificationInstant(instant) : null;
+        }
+
+        // Short spellings bind to the canonical time of day; anything else is left for the type check to refuse.
+        SemanticValue? BindSpecificationTime(LiteralExpressionSyntax literal, SemanticTypeReference target)
+        {
+            var primitive = target.Kind switch
+            {
+                SemanticTypeReferenceKind.Primitive => target.Primitive,
+                SemanticTypeReferenceKind.Concept => ConceptShape(target.Target).Primitive,
+                _ => SemanticPrimitiveType.Unknown
+            };
+
+            return primitive == SemanticPrimitiveType.Time && literal.Value is string text && SemanticTimeOfDay.TryCanonical(text, out var time)
+                ? SemanticValue.Text(time)
+                : null;
         }
 
         SemanticValue? BindStructuredValue(ObjectExpressionSyntax expression, SemanticTypeReference target, SpecificationValueContext context)

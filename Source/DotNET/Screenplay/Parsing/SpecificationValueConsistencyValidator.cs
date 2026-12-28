@@ -45,6 +45,25 @@ internal static partial class SpecificationValueConsistencyValidator
         ValidateValues(assignments.Where(assignment => assignment.Source is ObjectExpressionSyntax or ListExpressionSyntax), properties, declarations, context);
     }
 
+    internal static void ValidateQueries(SpecificationSyntax specification, DeclarationScope scope, ConsistencyDeclarations declarations, ParserContext context)
+    {
+        foreach (var step in specification.ThenQueries)
+        {
+            var query = declarations.Resolve(step.Query, scope, item => item.Queries, node => node.Name);
+            if (query is not { } resolved)
+            {
+                continue;
+            }
+
+            var parameters = (resolved.Node.By is null ? Enumerable.Empty<QueryParameterSyntax>() : [resolved.Node.By]).Concat(resolved.Node.ByParts).Concat(resolved.Node.Filters);
+            ValidateValues(step.Arguments, parameters.Select(parameter => new PropertySyntax(parameter.Name, parameter.Type, parameter.Location)), declarations, context);
+            foreach (var result in step.Results)
+            {
+                ValidateValues(result.Properties, declarations.ViewProperties(resolved.Node.ReturnType.Name, resolved.Scope), declarations, context);
+            }
+        }
+    }
+
     static void ValidateSpecification(SpecificationSyntax specification, DeclarationScope scope, ConsistencyDeclarations declarations, ParserContext context)
     {
         if (specification.When is { } when)
@@ -64,24 +83,5 @@ internal static partial class SpecificationValueConsistencyValidator
         }
 
         ValidateQueries(specification, scope, declarations, context);
-    }
-
-    static void ValidateQueries(SpecificationSyntax specification, DeclarationScope scope, ConsistencyDeclarations declarations, ParserContext context)
-    {
-        foreach (var step in specification.ThenQueries)
-        {
-            var query = declarations.Resolve(step.Query, scope, item => item.Queries, node => node.Name);
-            if (query is not { } resolved)
-            {
-                continue;
-            }
-
-            var parameters = (resolved.Node.By is null ? Enumerable.Empty<QueryParameterSyntax>() : [resolved.Node.By]).Concat(resolved.Node.ByParts).Concat(resolved.Node.Filters);
-            ValidateValues(step.Arguments, parameters.Select(parameter => new PropertySyntax(parameter.Name, parameter.Type, parameter.Location)), declarations, context);
-            foreach (var result in step.Results)
-            {
-                ValidateValues(result.Properties, declarations.ViewProperties(resolved.Node.ReturnType.Name, resolved.Scope), declarations, context);
-            }
-        }
     }
 }

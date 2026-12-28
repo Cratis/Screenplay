@@ -1,0 +1,209 @@
+command reads protected
+
+concept ItemId   : String
+concept MemberId : String
+
+module Lending
+  feature Loans
+
+    slice StateChange RegisterMember
+      command RegisterMember
+        memberId MemberId identifier
+        produces MemberRegistered
+          for memberId
+
+      event MemberRegistered
+
+      constraint OneRegistrationPerMember
+        unique event MemberRegistered
+        released by MemberRemoved
+        message "The member is already registered"
+
+    slice StateChange RemoveMember
+      command RemoveMember
+        memberId MemberId identifier
+        reads MemberLoans as loans by memberId
+        validate
+          require loans.active == 0
+            message "The member still has loans"
+        produces MemberRemoved
+          for memberId
+
+      event MemberRemoved
+
+    slice StateChange RegisterItem
+      command RegisterItem
+        itemId ItemId identifier
+        produces ItemRegistered
+          for itemId
+
+      event ItemRegistered
+
+      constraint OneRegistrationPerItem
+        unique event ItemRegistered
+        released by ItemRemoved
+        message "The item is already registered"
+
+    slice StateChange RemoveItem
+      command RemoveItem
+        itemId ItemId identifier
+        reads ItemLoan as item by itemId
+        validate
+          require item.onLoan == false
+            message "The item is on loan"
+        produces ItemRemoved
+          for itemId
+
+      event ItemRemoved
+
+    slice StateChange BorrowAndReturnItems
+      command BorrowItem
+        itemId   ItemId identifier
+        memberId MemberId
+        reads ItemLoan as item by itemId
+        reads MemberLoans as loans by memberId
+        validate
+          require item.onLoan == false
+            message "The item is already on loan"
+          require loans.active < 3
+            message "A member may hold at most three loans"
+        produces ItemBorrowed
+          for itemId
+          memberId = memberId
+        produces LoanTaken
+          for memberId
+          itemId = itemId
+
+      event ItemBorrowed
+        memberId MemberId
+
+      event LoanTaken
+        itemId ItemId
+
+      command ReturnItem
+        itemId   ItemId identifier
+        memberId MemberId
+        reads ItemLoan as item by itemId
+        validate
+          require item.onLoan == true
+            message "The item is not on loan"
+          require item.borrower == memberId
+            message "Another member borrowed the item"
+        produces ItemReturned
+          for itemId
+        produces LoanReturned
+          for memberId
+          itemId = itemId
+
+      event ItemReturned
+
+      event LoanReturned
+        itemId ItemId
+
+      specification TakingTheThirdLoan
+        given ItemRegistered
+          for "item-3"
+        given MemberRegistered
+          for "ada"
+        given LoanTaken
+          for "ada"
+          itemId = "item-1"
+        given LoanTaken
+          for "ada"
+          itemId = "item-2"
+        when BorrowItem
+          itemId   = "item-3"
+          memberId = "ada"
+        then ItemBorrowed
+          for "item-3"
+          memberId = "ada"
+        then LoanTaken
+          for "ada"
+          itemId = "item-3"
+
+      specification RefusingTheFourthLoan
+        given ItemRegistered
+          for "item-4"
+        given MemberRegistered
+          for "ada"
+        given LoanTaken
+          for "ada"
+          itemId = "item-1"
+        given LoanTaken
+          for "ada"
+          itemId = "item-2"
+        given LoanTaken
+          for "ada"
+          itemId = "item-3"
+        when BorrowItem
+          itemId   = "item-4"
+          memberId = "ada"
+        then error "A member may hold at most three loans"
+
+      specification BorrowingAgainAfterAReturn
+        given ItemRegistered
+          for "item-4"
+        given MemberRegistered
+          for "ada"
+        given LoanTaken
+          for "ada"
+          itemId = "item-1"
+        given LoanTaken
+          for "ada"
+          itemId = "item-2"
+        given LoanTaken
+          for "ada"
+          itemId = "item-3"
+        given LoanReturned
+          for "ada"
+          itemId = "item-1"
+        when BorrowItem
+          itemId   = "item-4"
+          memberId = "ada"
+        then ItemBorrowed
+          for "item-4"
+          memberId = "ada"
+        then LoanTaken
+          for "ada"
+          itemId = "item-4"
+
+    slice StateView LoanState
+      readmodel ItemLoan
+        id       ItemId key
+        onLoan   Bool
+        borrower MemberId
+
+      projection ItemLoanProjection => ItemLoan
+        no automap
+        from ItemRegistered
+          id       = $eventSourceId
+          onLoan   = false
+          borrower = ""
+        from ItemBorrowed
+          onLoan   = true
+          borrower = memberId
+        from ItemReturned
+          onLoan   = false
+          borrower = ""
+        remove with ItemRemoved
+
+      query ItemLoanById => ItemLoan optional
+        by id ItemId
+
+      readmodel MemberLoans
+        id     MemberId key
+        active Int
+
+      projection MemberLoansProjection => MemberLoans
+        no automap
+        from MemberRegistered
+          id     = $eventSourceId
+          active = 0
+        from LoanTaken
+          increment active
+        from LoanReturned
+          decrement active
+        remove with MemberRemoved
+
+      query MemberLoansById => MemberLoans optional
+        by id MemberId

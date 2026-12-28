@@ -914,8 +914,15 @@ required for a normal fresh server session to retain identities.
 An external edit or stale revision rejects apply. Interrupted operations retain
 `.screenplay/pending.json`. Inspect `workspace-state` and explicitly call
 `recover-workspace` with the reported operation ID when rollback is safe.
-Unexpected external bytes block recovery rather than being overwritten. This is
-not simultaneous crash-atomic visibility across filesystem paths.
+Unexpected external bytes at an owned path block recovery. An after-image match
+alone is not enough: the journal must confirm staging finished before installation,
+and the destination's stage must be gone. Rollback leaves unrelated `.play` files
+untouched. On reopening, `open-workspace` rejects malformed or oversized files
+before checking the identity mapping. A valid file missing from that mapping
+causes `IdentityMappingConflict`.
+Move it out of the root before reopening, then use an explicit add-document
+proposal to include it, or remove it if it is not needed. Recovery does not make
+apply crash-atomic across filesystem paths.
 
 After a successful apply, old handles and outstanding proposals are stale. Read
 fresh handles against the returned revision. A later session loads the root-local

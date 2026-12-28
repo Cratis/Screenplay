@@ -1530,7 +1530,7 @@ public static class DiagnosticCodes
     public const string ReportOnlySemanticSyntax = "PLAY0270";
 
     /// <summary>
-    /// Source syntax keeps its legacy meaning but cannot be strengthened into ESM v1 implicitly.
+    /// Command reads without 'command reads protected' and concurrency blocks cannot be part of an executable model.
     /// </summary>
     public const string PreservedLegacySemanticSyntax = "PLAY0271";
 
@@ -2287,6 +2287,7 @@ public static class DiagnosticCodes
     /// A specification query argument is unknown or repeated, or a required by or filter argument is missing.
     /// </summary>
     [DiagnosticArgumentDefinitions("query:text?;The query reference when known at the reporting site.", "argument:text;The unknown, repeated or missing argument name.")]
+    [DiagnosticHint("Give each required 'by' and 'filter' parameter of the query one value under its declared name, and leave out names the query does not declare and values it takes from the caller.")]
     public const string UnknownSpecificationQueryArgument = "PLAY0468";
 
     /// <summary>
@@ -5251,4 +5252,52 @@ public static class DiagnosticCodes
     /// <summary>The reserved standard OAuth platform profile is not yet supported.</summary>
     [DiagnosticHint("Use 'platform standard'; OAuth agent tokens are not supported.")]
     public const string UnsupportedPlatformPreset = "PLAY1262";
+
+    /// <summary>A query with a performer declares its own availability gate.</summary>
+    [DiagnosticHint("Move the 'available' lines from the query to its slice, feature or module.")]
+    public const string PerformedQueryAvailabilityNotSupported = "PLAY1263";
+
+    /// <summary>The unmatched-join directive is repeated or is not in a projection's root <c>all</c> block.</summary>
+    [DiagnosticHint("Keep one 'include unmatched joins' line, in the 'all' block at the root of the projection.")]
+    public const string InvalidIncludeUnmatchedJoins = "PLAY1264";
+
+    /// <summary>No supplied navigation parameter names an address key of the destination screen.</summary>
+    public const string NavigationParameterMissesScreenKey = "PLAY1265";
+
+    /// <summary>The selected table row lacks the property that keys the shown screen.</summary>
+    public const string ScreenSelectionMissingKey = "PLAY1266";
+
+    /// <summary>A screen or form lookup names neither a query argument nor a read-model key.</summary>
+    public const string UnknownScreenLookupParameter = "PLAY1267";
+
+    /// <summary>A computed query field is malformed or not supported by the query.</summary>
+    public const string InvalidQueryComputedField = "PLAY1268";
+
+    /// <summary>A stream id prefix is malformed, repeated or declared on an unkeyed stream.</summary>
+    [DiagnosticHint("Declare one nonempty prefix \"<text>\" on a stream that has a streamId.")]
+    public const string InvalidStreamIdPrefix = "PLAY1269";
+
+    /// <summary>An invalid or misplaced scenario or step declaration.</summary>
+    public const string InvalidScenarioDeclaration = "PLAY1270";
+
+    /// <summary>A scenario or step name repeated within its owner.</summary>
+    public const string DuplicateScenarioName = "PLAY1271";
+
+    /// <summary>A scenario without any step.</summary>
+    public const string ScenarioNeedsStep = "PLAY1272";
+
+    /// <summary>A scenario step without exactly one action.</summary>
+    public const string ScenarioStepNeedsOneAction = "PLAY1273";
+
+    /// <summary>A screen template fits, or a screen fills, a slot that the arrangement of its layout or template never places.</summary>
+    [DiagnosticHint("Place the slot in the arrangement, or use a slot the arrangement places.")]
+    public const string SlotNeverPlaced = "PLAY1274";
+
+    /// <summary>A state starts a workflow that has no trigger for that start.</summary>
+    [DiagnosticHint("Add 'trigger when <StateMachine> enters <State>' or a manual trigger to the workflow.")]
+    public const string WorkflowStartWithoutTrigger = "PLAY1275";
+
+    /// <summary>A toolbar item passes a parameter to a dialog template, which declares no key that receives it, so the UI contract leaves the value out.</summary>
+    [DiagnosticHint("To pass a key, open a screen with 'item <name> dialog screen <Screen>'. Otherwise remove the parameter.")]
+    public const string DialogTemplateParameterNotExported = "PLAY1276";
 }

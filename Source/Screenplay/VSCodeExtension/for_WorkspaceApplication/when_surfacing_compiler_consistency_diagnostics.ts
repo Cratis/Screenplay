@@ -13,6 +13,7 @@ const cases = [
     { code: 'PLAY0515', source: ['slice Automation S', '  event E', '  reaction R', '    when External', '      patient PatientId', '      produces E', '        for patient'] },
     { code: 'PLAY0166', source: ['slice StateView S', '  projection P', '    remove with Missing'] },
     { code: 'PLAY0166', source: ['slice Translate S', '  capture C', '    source api', '      api LegacyApi', '    key id', '    append Missing', '      when added'] },
+    { code: 'PLAY1263', source: ['slice StateView S', '  readmodel V', '    name String', '  query ListV => V[]', '    available when $context.region == "Nordics"', '    performer', '      file ListV.cs'] },
 ];
 
 describe('when surfacing compiler consistency diagnostics across files', () => {

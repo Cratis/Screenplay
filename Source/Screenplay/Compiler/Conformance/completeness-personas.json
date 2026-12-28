@@ -150,6 +150,33 @@
             "name": "unsynthesizable persona is unknown",
             "source": [
                 "policy Member",
+                "  require not claim \"kind\" matches \"service\"",
+                "policy Restricted",
+                "  require role \"Other\"",
+                "persona Person",
+                "  policy Member",
+                "module M",
+                "  feature F",
+                "    slice StateChange S",
+                "      command C",
+                "        authorize Restricted"
+            ],
+            "diagnostics": [
+                {
+                    "code": "PLAY0574",
+                    "severity": "warning",
+                    "message": "Persona 'Person' has no policy used by a command, query, or inherited screen gate.",
+                    "location": {
+                        "line": 5,
+                        "column": 1
+                    }
+                }
+            ]
+        },
+        {
+            "name": "excluded role is definitely denied",
+            "source": [
+                "policy Member",
                 "  require not role \"Other\"",
                 "policy Restricted",
                 "  require role \"Other\"",
@@ -169,6 +196,51 @@
                     "location": {
                         "line": 5,
                         "column": 1
+                    }
+                },
+                {
+                    "code": "PLAY0575",
+                    "severity": "warning",
+                    "message": "Command 'C' is definitely denied to every declared persona's synthesized caller.",
+                    "location": {
+                        "line": 10,
+                        "column": 7
+                    }
+                }
+            ]
+        },
+        {
+            "name": "excluded role as an unchosen alternative",
+            "source": [
+                "policy Member",
+                "  require role \"A\" or not (role \"Other\" and role \"Guest\")",
+                "policy Restricted",
+                "  require role \"A\"",
+                "persona Person",
+                "  policy Member",
+                "module M",
+                "  feature F",
+                "    slice StateChange S",
+                "      command C",
+                "        authorize Restricted"
+            ],
+            "diagnostics": [
+                {
+                    "code": "PLAY0574",
+                    "severity": "warning",
+                    "message": "Persona 'Person' has no policy used by a command, query, or inherited screen gate.",
+                    "location": {
+                        "line": 5,
+                        "column": 1
+                    }
+                },
+                {
+                    "code": "PLAY0576",
+                    "severity": "information",
+                    "message": "Persona 'Person' policy 'Member' has an unchosen buildable alternative 'not (role \"Other\" and role \"Guest\")'; add a policy that pins it.",
+                    "location": {
+                        "line": 2,
+                        "column": 3
                     }
                 }
             ]

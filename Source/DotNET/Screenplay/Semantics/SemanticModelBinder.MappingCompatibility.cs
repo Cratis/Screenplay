@@ -20,8 +20,9 @@ public sealed partial class SemanticModelBinder
         /// <param name="sources">The properties a path source can name.</param>
         /// <param name="target">The target property.</param>
         /// <param name="declaration">The kind and name of the declaration the mapping assigns into, such as <c>event 'AlertRaised'</c>.</param>
+        /// <param name="admitsPresence">Whether the mapping belongs to a command production, whose condition can prove an optional source present.</param>
         /// <returns><see langword="true"/> when the mapping is compatible or its source is not a property.</returns>
-        bool IsCompatibleMapping(PropertyMappingSyntax mapping, Dictionary<string, SemanticProperty> sources, SemanticProperty target, string declaration)
+        bool IsCompatibleMapping(PropertyMappingSyntax mapping, Dictionary<string, SemanticProperty> sources, SemanticProperty target, string declaration, bool admitsPresence = false)
         {
             if (mapping.Source is not PathExpressionSyntax path || !sources.TryGetValue(path.Path, out var source) ||
                 SemanticTypeCompatibility.IsCompatibleSource(source.Type, target.Type) ||
@@ -32,13 +33,13 @@ public sealed partial class SemanticModelBinder
 
             var targetShape = target.Type.IsOptional ? "optional" : "required";
             var message = $"Mapping '{mapping.Property}' into {declaration} assigns {Article(source.Type)} '{DescribeType(source.Type)}' to the {targetShape} property '{target.Name}' of type '{DescribeType(target.Type)}'.";
-            Error(DiagnosticCodes.InvalidSemanticBinding, $"{message} {MappingTypeFix(source.Type, target.Type)}", mapping.Location);
+            Error(DiagnosticCodes.InvalidSemanticBinding, $"{message} {MappingTypeFix(source.Type, target.Type, admitsPresence ? path.Path : null)}", mapping.Location);
             return false;
         }
 
-        string MappingTypeFix(SemanticTypeReference source, SemanticTypeReference target) =>
+        string MappingTypeFix(SemanticTypeReference source, SemanticTypeReference target, string? testable = null) =>
             source.IsOptional && !target.IsOptional && SemanticTypeCompatibility.IsCompatibleSource(source with { IsOptional = false }, target)
-                ? "Make the source required, make the target optional, or map a default value."
+                ? $"Make the source required, make the target optional, or map a default value.{(testable is null ? string.Empty : $" To record the event only when '{testable}' is supplied, use 'produces when {testable} != null'.")}"
                 : $"Map a value of type '{DescribeType(target)}' instead.";
 
         string InvocationTypeMismatch(string source, SemanticTypeReference sourceType, string target, SemanticTypeReference targetType) =>

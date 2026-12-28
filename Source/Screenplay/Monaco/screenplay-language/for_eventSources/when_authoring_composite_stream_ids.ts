@@ -36,8 +36,19 @@ describe('when authoring composite stream ids', () => {
         expect(eventSourceHover(lines, 13, 16, 21)).toContain('Command source for authored stream id');
         expect(eventSourceHover(lines, 13, 7, 13)).toContain('period');
     });
+    it('should offer a prefix on the stream but not inside the key parts or after a prefix', () => {
+        expect(complete(declarations + '    ')?.map(entry => entry.label)).toContain('prefix');
+        expect(complete(declarations + '      ')?.map(entry => entry.label)).not.toContain('prefix');
+        expect(complete(declarations + '    prefix "p:"\n    ')?.map(entry => entry.label)).not.toContain('prefix');
+    });
+    it('should describe a fixed prefix as part of the stored id, not the authored key', () => {
+        const lines = (declarations + '    prefix "p:"').split('\n');
+        expect(eventSourceHover(lines, 2, 10, 11)).toContain('"p:" + key');
+        expect(eventSourceHover(lines, 6, 5, 11)).toContain('canonical key');
+    });
     it('should classify headers, part names and part types without changing payload tokens', () => {
-        const tokens = responseTokens(declarations.split('\n'));
+        const tokens = responseTokens((declarations + '    prefix "p:"').split('\n'));
+        expect(tokens).toContainEqual({ line: 6, column: 4, length: 6, type: 0 });
         expect(tokens).toContainEqual({ line: 3, column: 4, length: 8, type: 0 });
         expect(tokens).toContainEqual({ line: 4, column: 6, length: 3, type: 1 });
         expect(tokens).toContainEqual({ line: 4, column: 10, length: 4, type: 2 });

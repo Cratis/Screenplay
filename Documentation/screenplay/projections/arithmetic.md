@@ -5,7 +5,7 @@ description: "Use add and subtract in a Screenplay projection to accumulate even
 
 <a id="arithmetic-operations"></a>
 
-Arithmetic in a Cratis Screenplay projection adds or subtracts an amount from a numeric read model property. Use it when an event carries a payment amount, stock quantity, or other value to accumulate. [Counters](counters) change a value by one per event, regardless of any amount it carries.
+Arithmetic in a Cratis Screenplay projection adds or subtracts an amount from a numeric read model property. Use it when an event carries a payment amount, stock quantity, or other value to accumulate. [Counters](counters) change a value by one per event, regardless of any amount it carries. Arithmetic does not subtract dates; see [show how late something is](../queries.md#show-how-late-something-is).
 
 ## Add
 

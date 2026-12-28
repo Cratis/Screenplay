@@ -87,6 +87,7 @@ export const diagnosticCodes = {
     unknownStateMachineReference: 'PLAY0840',
     unknownConditionProperty: 'PLAY0841',
     ambiguousStateTransitions: 'PLAY0842',
+    workflowStartWithoutTrigger: 'PLAY1275',
     invalidWorkflowDeclaration: 'PLAY0843',
     workflowWithoutTrigger: 'PLAY0844',
     unreachableWorkflowNode: 'PLAY0845',
@@ -147,7 +148,7 @@ export const diagnosticCodes = {
     duplicateEventInProjectionScope: 'PLAY0801',
     reservedStoredName: 'PLAY0802',
     ambiguousMatchPattern: 'PLAY0803',
-    contextSourcedPerformedQueryArgument: 'PLAY0810', // C# only
+    contextSourcedPerformedQueryArgument: 'PLAY0810', // $context checks are C# only
     describedCommandNotImplemented: 'PLAY0695', // C# only
     describedCommandWithoutProductions: 'PLAY0696', // C# only
     describedCommandCardinalityNotAdmitted: 'PLAY0697', // C# only
@@ -272,6 +273,7 @@ export const diagnosticCodes = {
     // See Documentation/screenplay/editor-diagnostics.md for the validation boundary.
     clockMappingTypeMismatch: 'PLAY1181',
     invalidQueryTone: 'PLAY1184',
+    invalidQueryComputedField: 'PLAY1268',
     invalidQueryCalendar: 'PLAY1209',
     invalidIntervalConstraint: 'PLAY1210',
     invalidIntervalConstraintType: 'PLAY1211',
@@ -287,6 +289,7 @@ export const diagnosticCodes = {
     rehearsalPolicyRequiresArtifact: 'PLAY1222',
     rehearsalNotSelectable: 'PLAY1223',
     rehearsalPolicyRequiresCommandOrQuery: 'PLAY1259',
+    performedQueryAvailabilityNotSupported: 'PLAY1263',
     invalidRoleDeclaration: 'PLAY1224',
     duplicateRole: 'PLAY1225',
     roleCarriesItself: 'PLAY1226',
@@ -297,6 +300,8 @@ export const diagnosticCodes = {
     duplicateGroup: 'PLAY1235',
     undeclaredGroup: 'PLAY1236',
     identityDetailInAuthorization: 'PLAY1237',
+    invalidIncludeUnmatchedJoins: 'PLAY1264',
+    invalidStreamIdPrefix: 'PLAY1269',
     invalidUpdateOnlyHandler: 'PLAY1238',
     updateOnlyOutsideProjectionRoot: 'PLAY1239',
     unsupportedCallerSourcedQueryPart: 'PLAY1240',
@@ -306,6 +311,7 @@ export const diagnosticCodes = {
     unknownDialogScreenParameter: 'PLAY1244',
     missingDialogScreenParameter: 'PLAY1245',
     dialogScreenReturnsPayload: 'PLAY1246',
+    dialogTemplateParameterNotExported: 'PLAY1276',
     tonedTableWithoutStatusColumn: 'PLAY1185',
     titleBindingSourceNotScreenData: 'PLAY1193',
     titleBindingUnknownProperty: 'PLAY1194',
@@ -443,6 +449,7 @@ export const diagnosticCodes = {
     tabIndentation: 'PLAY0006',
     unknownPrimitiveType: 'PLAY0008',
     mismatchedSpecificationQueryResult: 'PLAY0465',
+    unknownSpecificationQueryArgument: 'PLAY0468',
     unknownSliceType: 'PLAY0028',
     duplicateCommandIdentifier: 'PLAY0036',
     unknownContextPath: 'PLAY0153',
@@ -578,6 +585,13 @@ export const diagnosticCodes = {
     invalidPlatformDeclaration: 'PLAY1260',
     platformRequiresPersonalAgentTokens: 'PLAY1261',
     unsupportedPlatformPreset: 'PLAY1262',
+    navigationParameterMissesScreenKey: 'PLAY1265',
+    screenSelectionMissingKey: 'PLAY1266',
+    unknownScreenLookupParameter: 'PLAY1267',
+    invalidScenarioDeclaration: 'PLAY1270',
+    duplicateScenarioName: 'PLAY1271',
+    scenarioNeedsStep: 'PLAY1272',
+    scenarioStepNeedsOneAction: 'PLAY1273',
 } as const;
 
 export type DiagnosticCode = (typeof diagnosticCodes)[keyof typeof diagnosticCodes];

@@ -19,7 +19,7 @@ internal static class QueryRowFilterValidator
         {
             foreach (var query in slice.Queries.Where(query => query.RowFilters.Any()))
             {
-                ValidateQuery(query, declarations.ViewProperties(query.ReturnType.Name, scope), concepts, context);
+                ValidateQuery(query, declarations.ViewProperties(query.ReturnType.Name, scope), concepts, declarations.IsPrimitive(PrimitiveNames.Time), context);
             }
         }
     }
@@ -54,13 +54,13 @@ internal static class QueryRowFilterValidator
 
         if (clock is not null)
             return CheckClock(clock, comparison.Left, scalar.Primitive);
-        return CheckLiteral(right, comparison.Operator);
+        return CheckLiteral(right, comparison.Operator, scalar.Primitive);
     }
 
     static bool IsUnkeyedCollection(QuerySyntax query) =>
         query.ReturnType.IsCollection && query.By is null && !query.ByParts.Any() && query.Performer is null;
 
-    static void ValidateQuery(QuerySyntax query, IEnumerable<PropertySyntax>? row, ILookup<string, ConceptSyntax> concepts, ParserContext context)
+    static void ValidateQuery(QuerySyntax query, IEnumerable<PropertySyntax>? row, ILookup<string, ConceptSyntax> concepts, bool timeIsPrimitive, ParserContext context)
     {
         if (ShapeDiagnostic(query) is { } invalid)
         {
@@ -72,8 +72,9 @@ internal static class QueryRowFilterValidator
         var properties = row.ToLookup(property => property.Name, StringComparer.Ordinal);
         foreach (var comparison in query.RowFilters.SelectMany(filter => QueryToneValidator.Comparisons(filter.Condition)))
         {
+            if (QueryComputedFieldValidator.CheckUse(context, query.ComputedFields, comparison, "filter")) continue;
             var type = properties[comparison.Left].FirstOrDefault()?.Type;
-            if (CheckComparison(comparison, type is null ? null : (type.IsCollection, concepts[type.Name].FirstOrDefault()?.Type ?? type.Name)) is { } diagnostic)
+            if (CheckComparison(comparison, type is null ? null : (type.IsCollection, QueryToneValidator.Primitive(type.Name, concepts, timeIsPrimitive))) is { } diagnostic)
                 context.Error(diagnostic.Code, diagnostic.Message, comparison.Location);
         }
     }
@@ -95,8 +96,10 @@ internal static class QueryRowFilterValidator
         _ => null
     };
 
-    static (string Code, string Message)? CheckLiteral(ExpressionSyntax right, ComparisonOperator comparison) => right switch
+    static (string Code, string Message)? CheckLiteral(ExpressionSyntax right, ComparisonOperator comparison, string? primitive) => right switch
     {
+        LiteralExpressionSyntax { Value: not null } literal when primitive == PrimitiveNames.Time && !LiteralKinds.Fits(literal.Value, primitive) =>
+            (InvalidFilter, "A query filter compares a Time field with a time of day, 'HH:mm' to 'HH:mm:ss.fffffff'"),
         LiteralExpressionSyntax { Value: double number } when !double.IsFinite(number) || Math.Abs(number) >= (double)decimal.MaxValue =>
             (InvalidFilter, "Query filter numeric literal is outside the portable Decimal range"),
         LiteralExpressionSyntax { Value: null } when comparison != ComparisonOperator.Equal => (InvalidFilter, "A query filter can only test null with '=='"),

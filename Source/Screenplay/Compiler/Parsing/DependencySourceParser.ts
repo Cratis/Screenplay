@@ -11,12 +11,16 @@ import { firstWord } from './LineText';
 import { ParserContext } from './ParserContext';
 import { locationOf, SourceLine } from './SourceLine';
 
+export function isReservedReadsAlias(alias: string | undefined): boolean {
+    return alias === 'as' || alias === 'by' || alias === 'reads';
+}
+
 // Reference-only capture does not change the committed parser's diagnostics or opaque-block skipping.
 // Fork before reading a body: code, malformed operands and unsupported realization stay opaque.
 export function captureReads(line: SourceLine, messageClause?: { text?: string; reservedAlias?: string }): ReadsSyntax | undefined {
     const match = nativePattern(`^reads${dotNetWhitespace}+([A-Z]\\w*)(?:${dotNetWhitespace}+as${dotNetWhitespace}+([a-z_]\\w*))?(?:${dotNetWhitespace}+by${dotNetWhitespace}+([a-z_]\\w*))?(?:${dotNetWhitespace}+(message(?:${dotNetWhitespace}[^\\n]*)?))?$`).exec(line.content);
     if (match === null) return undefined;
-    if (['as', 'by', 'reads'].includes(match[2])) {
+    if (isReservedReadsAlias(match[2])) {
         if (messageClause !== undefined) messageClause.reservedAlias = match[2];
         return undefined;
     }

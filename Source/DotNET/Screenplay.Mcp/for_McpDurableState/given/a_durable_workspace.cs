@@ -28,12 +28,14 @@ public class a_durable_workspace : for_McpConnection.given.a_connection
     {
         var change = journal.Changes.Single();
         McpManagedFiles.WritePrivate(change.Stage, [.. change.Entry.After.Bytes]);
+        McpManagedFiles.WritePrivate(journal.StateStage, journal.Record.AfterState);
+        journal.SetStagesReady(true);
         File.Move(Root.PathFor(change.Entry.Before.Path), change.Backup);
         File.Move(change.Stage, Root.PathFor(change.Entry.After.Path));
         if (installState)
         {
             File.Move(Files.PathFor(McpState.FileName), journal.StateBackup);
-            McpManagedFiles.WritePrivate(Files.PathFor(McpState.FileName), journal.Record.AfterState);
+            File.Move(journal.StateStage, Files.PathFor(McpState.FileName));
         }
     }
 

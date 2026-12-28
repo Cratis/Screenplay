@@ -66,7 +66,7 @@ policy IsAuthor
 - A state condition is the shared condition operand (`<path> <operator> <value>`) used by `produces when` and `validate require`. The path starts at a read alias, a property of the artifact being authorized or `$identity`. It combines with `authenticated`, `role`, `claim`, `not`, `and` and `or`.
 - A read that finds nothing denies. A policy never allows because state is missing.
 - A model that declares one selects ESM v44. The reference evaluator reads the given read-model state through `reads`: an absent instance denies, so a specification says "given this asset's plan and this caller, the command is refused" with a `given` read model and a `then` rejection of kind `Unauthorized`. The runtime meaning stays with Arc and Chronicle ([decision 0151](https://github.com/Cratis/Screenplay/blob/main/decisions/0151-policies-that-decide-from-recorded-state.md)).
-- The executable model admits a read property compared with a constant of its scalar type (text, enumeration, number, boolean). Comparing with `$identity` or a property of the authorized artifact parses and prints, and reports `PLAY0268` when bound; a policy input is filled from an artifact property, not from the caller.
+- The executable model admits a read property compared with a constant of its scalar type (text, enumeration, number, boolean). It also admits a required text property compared with [`$identity.id` or `$identity.userName`](#comparing-with-who-is-asking). Comparing with any other `$identity` value or a property of the authorized artifact parses and prints, and reports `PLAY0268` when bound; a policy input is filled from an artifact property, not from the caller.
 - A policy can declare typed inputs and a command or query can map them, so the policy does not depend on how an artifact spells its key ([decision 0153](https://github.com/Cratis/Screenplay/blob/main/decisions/0153-policy-inputs-esm-v46.md), ESM v46):
 
 ```screenplay
@@ -180,6 +180,45 @@ module Publishing
 
 The property must be a required text value and the operator `==` or `!=`. A caller fixture names its identifier with `id "alice"`. If the caller has no identifier, a policy that reads it stays closed. This applies to both operators, even under `not` or when another branch of the policy uses `or`. Other caller details and artifact operands are still refused. A model that uses `$identity.id` this way is ESM v49 ([decision 0157](https://github.com/Cratis/Screenplay/blob/main/decisions/0157-caller-identifier-in-policy-state-conditions-esm-v49.md)).
 
+When the recorded value is a user name, compare it with `$identity.userName` instead:
+
+```screenplay
+policy HeldByCaller
+  reads Item as row by itemId
+  require authenticated and row.holder == $identity.userName
+
+module Lending
+  feature Items
+    slice StateView Lent
+      readmodel Item
+        itemId String key
+        holder String
+      event ItemLent
+        holder String
+      projection BuildItem => Item
+        from ItemLent
+          itemId = $eventSourceId
+          holder = holder
+      query MyItems => Item[]
+        narrow HeldByCaller
+      specification OnlyHeldItemsAreListed
+        given readmodel Item
+          itemId = "drill"
+          holder = "alice"
+        given readmodel Item
+          itemId = "saw"
+          holder = "bob"
+        given caller
+          authenticated
+          userName "alice"
+        then query MyItems
+          result
+            itemId = "drill"
+            holder = "alice"
+```
+
+The same limits apply, and the comparison is case-sensitive. A caller fixture names its user name with `userName "alice"`. If the caller has no user name, or an empty one, a policy that reads it stays closed. The identifier never stands in for a missing user name, or the other way around: a policy needs only the values it reads, and one that reads both needs both. A model that uses `$identity.userName` this way is ESM v87 ([decision 0218](https://github.com/Cratis/Screenplay/blob/main/decisions/0218-caller-user-name-in-policy-state-conditions-esm-v87.md)).
+
 ## Authorization scopes
 
 Declare `authorize <policy expression>` directly in a module or feature body, or on a command or query. Each gate can use policy names joined by `and` and `or`, with parentheses for grouping. Names written next to one another mean `and`. Every gate along the path to a command or query must pass: its own gate **and** every enclosing feature's gate (including nested features) **and** the module's gate. This is the same AND rule used for several policies on one construct. An `or` inside a gate does not bypass any enclosing gate.
@@ -291,7 +330,7 @@ Because it lets everyone in, an anonymous policy is the whole authorization of w
 
 - `anonymous` is the only condition on its `require` line. Combining it with another condition reports `PLAY0804`, and `not anonymous` reports `PLAY0805` - write `require authenticated` instead.
 - An `authorize` line that names an anonymous policy names nothing else (`PLAY0806`).
-- A command or query gated by an anonymous policy has no other gate on its module, its feature or itself (`PLAY0807`). Gates combine with `and`, while `[AllowAnonymous]` in a generated application overrides `[Authorize]`; refusing the mix keeps the model and the application in agreement. Put the anonymous gate on the public commands and queries, and keep the other gates on the rest.
+- A command or query gated by an anonymous policy has no other gate on its module, its feature or itself (`PLAY0807`). `PLAY0806` and `PLAY0807` also apply to graph queries. Gates combine with `and`, while `[AllowAnonymous]` in a generated application overrides `[Authorize]`; refusing the mix keeps the model and the application in agreement. Put the anonymous gate on the public commands and queries, and keep the other gates on the rest.
 
 A specification for a command or query gated only by an anonymous policy may leave out `given caller`, as `AVisitorRegistersInterest` does; one that gives a caller is checked the same way. A model with an anonymous policy uses ESM v31 ([decision 0103](https://github.com/Cratis/Screenplay/blob/main/decisions/0103-admit-the-anonymous-policy-condition-in-esm-v31.md)).
 
@@ -331,7 +370,7 @@ An opt-in `ISemanticBodyExecutionProvider.AuthorizeAsync` receives verified sour
 
 Invalid answers, source/hash failures, exceptions and cancellation remain unsupported, never denial. A specification asserting `then denied` does not pass on this unsupported outcome. The host owns language admission, compilation, isolation and time limits. The reference evaluator does not compile or interpret bodies.
 
-For a mixed gate, evaluation follows authored order: a portable denial on the left of `and` denies without evaluating the right, and a portable allowance on the left of `or` allows without evaluating the right. If an opaque operand is reached first without an executing provider, the reference evaluator returns unsupported; a later portable operand cannot decide the result.
+For a mixed gate, evaluation follows authored order: a portable denial on the left of `and` denies without evaluating the right, and a portable allowance on the left of `or` allows without evaluating the right. If an opaque operand is reached first without an executing provider, the reference evaluator returns unsupported; a later portable operand cannot decide the result. A policy on a graph query whose recorded state is not available is also not evaluated, but the other operand is: an allowance settles `or`, a denial settles `and`, and any other answer leaves the query refused as not evaluated.
 
 With a provider, its allow or deny participates at that same position; an unsupported answer still cannot be bypassed. Enclosing gates combine in module → feature → construct order. This matches Stage's generated C# `&&`/`||` expression (`SemanticPolicyArtifactRenderer.Authorization`) and Arc's ordered, short-circuiting policy loops (`ArcAuthorizationPolicyRuntime.IsAuthorized` and `AspNetAuthorizationPolicyRuntime.IsAuthorized`), following the runtime-authority boundary in [decision 0001](https://github.com/Cratis/Screenplay/blob/main/decisions/0001-chronicle-runtime-semantic-authority.md).
 

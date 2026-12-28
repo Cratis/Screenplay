@@ -170,7 +170,7 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
 
     static void ReportValidationFailures(BindingContext context, ImmutableArray<SemanticModelValidator.SemanticValidationFailure> failures)
     {
-        foreach (var failure in failures)
+        foreach (var failure in context.WithoutRepeatedGraphEveryFailures(failures))
         {
             context.Error(DiagnosticCodes.InvalidSemanticBinding, failure.Message, context.FailureLocation(failure));
         }
@@ -254,6 +254,7 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
         readonly Dictionary<string, BoundReadModel> _readModels = new(StringComparer.Ordinal);
         readonly Dictionary<string, string[]> _readModelPaths = new(StringComparer.Ordinal);
         readonly Dictionary<string, (SemanticAddress Address, SemanticId Id)> _types = new(StringComparer.Ordinal);
+        readonly bool _timeIsClaimed = PrimitiveNames.Claims(syntax);
         readonly ApplicationIdentity _applicationIdentity = documents.IdentityCatalog.Application;
 
         internal IEnumerable<Diagnostic> Diagnostics => _diagnostics;

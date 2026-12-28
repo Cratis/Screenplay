@@ -13,6 +13,7 @@ public partial class when_freezing_legacy_source_syntax_bytes
 {
     static readonly HashSet<string> _featureVectors =
     [
+        "scenarios",
         "query-caller-by",
         "projection-update-only",
         "design-system",
@@ -21,6 +22,7 @@ public partial class when_freezing_legacy_source_syntax_bytes
         "command-reads",
         "condition-arithmetic",
         "query-row-filters",
+        "query-computed-fields",
         "query-calendars",
         "interval-constraints",
         "read-message",
@@ -35,6 +37,7 @@ public partial class when_freezing_legacy_source_syntax_bytes
         "graph-foreach",
         "graph-collects",
         "projection-parity",
+        "projection-unmatched-joins",
         "reaction-batches",
         "identity",
         "application-context",
@@ -144,13 +147,49 @@ public partial class when_freezing_legacy_source_syntax_bytes
                     .Replace("registeredBy   = $context.identity.name", "registeredBy   = $context.identity.id", StringComparison.Ordinal)
                     .Replace("cancelledBy  = $context.identity.name", "cancelledBy  = $context.identity.id", StringComparison.Ordinal);
 
+                // The stream id prefix (#1429) is covered by the current sample vectors.
+                source = source.Replace("    prefix \"invoice:\"\n", string.Empty, StringComparison.Ordinal);
+
+                // The living sample no longer names a source type or stream it does not declare (#1656); still parse and protect the names.
+                source = source.Replace(
+                    "          eventSource\n          events InvoiceRegistered, InvoiceCancelled\n",
+                    "          eventSource\n          sourceType Invoice\n          streamType Invoicing\n          streamId Primary\n          events InvoiceRegistered, InvoiceCancelled\n",
+                    StringComparison.Ordinal);
+
                 // The caller-sourced profile has its own conformance vector.
                 var profile = source.IndexOf("    slice StateView CustomerProfile\n", StringComparison.Ordinal);
                 var next = source.IndexOf("    // Another view with no events behind it", profile, StringComparison.Ordinal);
                 source = source.Remove(profile, next - profile);
 
+                // So does the policy that decides who may open it, which only that slice uses.
+                var ownsProfile = source.IndexOf("policy OwnsBillingProfile\n", StringComparison.Ordinal);
+                source = source.Remove(ownsProfile, source.IndexOf("policy IsAuditor\n", ownsProfile, StringComparison.Ordinal) - ownsProfile);
+
+                // The time of day reminder (#1596) is covered by the current sample vectors.
+                var reminder = source.IndexOf("      specification RejectingAReminderBeforeTheWorkingDay\n", StringComparison.Ordinal);
+                var afterReminder = source.IndexOf("    // No screen: the row's 'Remind' hook", reminder, StringComparison.Ordinal);
+                source = source.Remove(reminder, afterReminder - reminder)
+                    .Replace("        remindAt       Time\n", string.Empty, StringComparison.Ordinal)
+                    .Replace("          remindAt >= \"08:00\"                message \"Reminders are sent from 08:00\"\n", string.Empty, StringComparison.Ordinal)
+                    .Replace("          remindAt = remindAt\n", string.Empty, StringComparison.Ordinal)
+                    .Replace("          remindAt = \"09:30\"\n", string.Empty, StringComparison.Ordinal)
+                    .Replace("        remindAt Time optional\n", string.Empty, StringComparison.Ordinal);
+
+                // The presence test on an overdue note (#1622) is covered by the current sample vectors.
+                var noteSpecifications = source.IndexOf("      specification MarkingAnInvoiceOverdueWithANote\n", StringComparison.Ordinal);
+                var afterNoteSpecifications = source.IndexOf("      specification RefusingToCancelThroughAStatusChange\n", noteSpecifications, StringComparison.Ordinal);
+                source = source.Remove(noteSpecifications, afterNoteSpecifications - noteSpecifications)
+                    .Replace("        produces when status == \"overdue\" and note != null\n          InvoiceOverdueNoteRecorded\n            for invoiceId\n            note = note\n\n", string.Empty, StringComparison.Ordinal)
+                    .Replace("      event InvoiceOverdueNoteRecorded\n        note String\n\n", string.Empty, StringComparison.Ordinal);
+
                 // The living balance handler is pinned in the v82 and current conformance vectors.
                 source = source.Replace("from PaymentRecorded key invoiceId update only", "from PaymentRecorded key invoiceId", StringComparison.Ordinal);
+
+                // Unmatched join-only events have their own conformance vector; the frozen SystemActivity predates them.
+                source = source
+                    .Replace("        lastInvoicePaidAt DateTime optional\n", string.Empty, StringComparison.Ordinal)
+                    .Replace("          include unmatched joins\n", string.Empty, StringComparison.Ordinal)
+                    .Replace("        join existingInvoiceActivity on sourceId\n          with InvoicePaid\n            lastInvoicePaidAt = paidAt\n", string.Empty, StringComparison.Ordinal);
 
                 // The living sample no longer calls a host-language function for total; still parse and protect the legacy mapping.
                 const string dueDateMapping = "          dueDate        = dueDate";

@@ -61,7 +61,10 @@ public sealed partial class SemanticModelBinder
             var value = BindLiteral(literal);
             if (value is not SemanticNullValue)
             {
-                return BindCondition(comparison, scalar);
+                // A row compares a Time field with a literal; its Date and DateTime literals stay refused as before.
+                return IsTimeRowComparison(comparison, property)
+                    ? BindTimeRowComparison(comparison, property, literal)
+                    : BindCondition(comparison, scalar);
             }
 
             if (comparison.Operator != ComparisonOperator.Equal)
@@ -71,5 +74,14 @@ public sealed partial class SemanticModelBinder
             }
             return new SemanticComparison(new(property.Id, null), SemanticComparisonOperator.Equal, new(default, value));
         }
+
+        bool IsTimeRowComparison(ComparisonConditionSyntax comparison, SemanticProperty property) =>
+            !property.Type.IsCollection && comparison.Operator is not (ComparisonOperator.Contains or ComparisonOperator.StartsWith) &&
+            CommandValidationSubject(property.Name, property.Type).Primitive == SemanticPrimitiveType.Time;
+
+        SemanticComparison? BindTimeRowComparison(ComparisonConditionSyntax comparison, SemanticProperty property, LiteralExpressionSyntax literal) =>
+            BindDateLiteral(literal, SemanticPrimitiveType.Time) is { } time
+                ? new SemanticComparison(new(property.Id, null), ConditionOperator(comparison.Operator), new(default, time))
+                : null;
     }
 }

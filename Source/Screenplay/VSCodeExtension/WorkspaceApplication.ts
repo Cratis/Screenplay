@@ -107,6 +107,7 @@ const surfacedCodes = new Set<string>([
     DiagnosticCodes.DialogScreenNotFitted,
     DiagnosticCodes.UnknownDialogScreenParameter,
     DiagnosticCodes.MissingDialogScreenParameter,
+    DiagnosticCodes.DialogTemplateParameterNotExported,
     DiagnosticCodes.GuardedActionWithoutAlternatives,
     DiagnosticCodes.MisplacedActionOtherwise,
     DiagnosticCodes.UnsupportedActionConditionOperand,
@@ -119,6 +120,7 @@ const surfacedCodes = new Set<string>([
     DiagnosticCodes.UnmatchedRedeliveredOccurrence,
     DiagnosticCodes.InvalidNoEventsExpectation,
     DiagnosticCodes.MismatchedSpecificationQueryResult,
+    DiagnosticCodes.UnknownSpecificationQueryArgument,
     DiagnosticCodes.UnknownActionSubjectField,
     DiagnosticCodes.UnresolvedActionSubject,
     DiagnosticCodes.UnreachableActionAlternative,
@@ -177,6 +179,7 @@ const surfacedCodes = new Set<string>([
     DiagnosticCodes.UnknownStateMachineReference,
     DiagnosticCodes.UnknownConditionProperty,
     DiagnosticCodes.AmbiguousStateTransitions,
+    DiagnosticCodes.WorkflowStartWithoutTrigger,
     DiagnosticCodes.InvalidWorkflowDeclaration,
     DiagnosticCodes.WorkflowWithoutTrigger,
     DiagnosticCodes.UnreachableWorkflowNode,
@@ -187,6 +190,7 @@ const surfacedCodes = new Set<string>([
     DiagnosticCodes.WorkflowJoinWithOneBranch,
     DiagnosticCodes.UnknownWorkflowReference,
     DiagnosticCodes.RehearsalPolicyRequiresCommandOrQuery,
+    DiagnosticCodes.PerformedQueryAvailabilityNotSupported,
     // Not produced by compileApplication: retain the C# catalogue explicitly rather than implying
     // TypeScript runs semantic binding or opt-in completeness checks.
     // See Documentation/screenplay/editor-diagnostics.md.
@@ -214,6 +218,7 @@ const surfacedCodes = new Set<string>([
     DiagnosticCodes.SpecificationStreamContradictsCommand,
     DiagnosticCodes.AmbiguousCommandStream,
     DiagnosticCodes.UnsupportedStreamIdType,
+    DiagnosticCodes.InvalidStreamIdPrefix,
     DiagnosticCodes.RedundantSourceStreamId,
     DiagnosticCodes.InvalidSystemDeclaration,
     DiagnosticCodes.InvalidOperationDeclaration,

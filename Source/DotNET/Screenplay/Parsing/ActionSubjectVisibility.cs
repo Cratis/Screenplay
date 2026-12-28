@@ -10,7 +10,7 @@ namespace Cratis.Screenplay.Parsing;
 /// </summary>
 /// <param name="Data">The nearest data bindings.</param>
 /// <param name="Tables">The data types the nearest tables list.</param>
-internal sealed record ActionSubjectVisibility(IReadOnlyList<ScreenDataSyntax> Data, IReadOnlyList<string> Tables)
+internal sealed record ActionSubjectVisibility(IReadOnlyList<ActionSubjectData> Data, IReadOnlyList<string> Tables)
 {
     /// <summary>
     /// Gets the visibility of a container that has no data and no table above it.
@@ -26,7 +26,7 @@ internal sealed record ActionSubjectVisibility(IReadOnlyList<ScreenDataSyntax> D
     internal static ActionSubjectVisibility Within(IEnumerable<ScreenDirectiveSyntax> directives, ActionSubjectVisibility inherited)
     {
         var nodes = directives.ToArray();
-        var local = nodes.OfType<ScreenDataSyntax>().ToArray();
+        var local = nodes.Select(Subject).OfType<ActionSubjectData>().ToArray();
         var tables = nodes.OfType<ScreenTableSyntax>().Select(table => table.Target).ToArray();
         return new(local.Length == 0 ? inherited.Data : local, tables.Length == 0 ? inherited.Tables : tables);
     }
@@ -36,10 +36,17 @@ internal sealed record ActionSubjectVisibility(IReadOnlyList<ScreenDataSyntax> D
     /// </summary>
     /// <param name="authored">The subject the author wrote, if any.</param>
     /// <returns>The data the action can act on.</returns>
-    internal IReadOnlyList<ScreenDataSyntax> ItemSubjects(ScreenActionSubjectKind? authored)
+    internal IReadOnlyList<ActionSubjectData> ItemSubjects(ScreenActionSubjectKind? authored)
     {
         if (authored != ScreenActionSubjectKind.Item || Data.Count <= 1) return Data;
-        var shown = Data.Where(data => data.Type.IsCollection && Tables.Contains(data.Type.Name)).ToArray();
+        var shown = Data.Where(data => data.Type.IsCollection && Tables.Contains(data.Name)).ToArray();
         return shown.Length == 1 ? shown : Data;
     }
+
+    static ActionSubjectData? Subject(ScreenDirectiveSyntax node) => node switch
+    {
+        ScreenDataSyntax data => new(data.Type, data.Type.Name, data),
+        ScreenNeedSyntax need => new(need.Type, need.Name, null),
+        _ => null
+    };
 }

@@ -37,11 +37,12 @@ on the open file's slices; open `application.play` for the whole application.*
 ## Inspect the flow and check the source
 
 Read the board across modules and features. Each slice is a column with its
-command, produced events and read model, with specifications beneath it. Screen
-prototypes appear above the slice in the row of each
-[persona](personas.md) who may use them. These are modeled screens, not a running
-application. [Timeline findings](imports.md#timeline-diagnostics) appear in the
-consumer slice header's information badge.
+command, produced events and read model, with specifications beneath it. A slice
+with a screen gets a row for each [persona](personas.md) who may use it, with a
+placeholder window standing in for the screen. The board does not yet draw the
+screen's design outside Studio ([#1420](https://github.com/Cratis/StudioIssues/issues/1420)).
+[Timeline findings](imports.md#timeline-diagnostics) appear in the consumer slice
+header's information badge.
 
 Select a problem above the board to open its source line. The board draws what
 it can read even when there are errors, and it does not run specifications. Use

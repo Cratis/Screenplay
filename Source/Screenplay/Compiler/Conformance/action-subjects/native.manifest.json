@@ -113,6 +113,58 @@
     {
       "name": "InvalidInput",
       "focusPath": "$.modules[0].features[0].slices[0].screens[26]"
+    },
+    {
+      "name": "ModuleSubject",
+      "focusPath": "$.modules[1].screens[0]"
+    },
+    {
+      "name": "ApplicationSubject",
+      "focusPath": "$.screens[0]"
+    },
+    {
+      "name": "FeatureSubject",
+      "focusPath": "$.modules[2].features[0].screens[0]"
+    },
+    {
+      "name": "NestedSubject",
+      "focusPath": "$.modules[2].features[0].features[0].screens[0]"
+    },
+    {
+      "name": "AmbiguousFreeSubject",
+      "focusPath": "$.modules[2].features[0].features[0].screens[1]"
+    },
+    {
+      "name": "NeedAlone",
+      "focusPath": "$.modules[3].features[0].screens[0]"
+    },
+    {
+      "name": "AliasedNeed",
+      "focusPath": "$.modules[3].features[0].screens[1]"
+    },
+    {
+      "name": "NeedBesideQuery",
+      "focusPath": "$.modules[3].features[0].screens[2]"
+    },
+    {
+      "name": "NestedNeed",
+      "focusPath": "$.modules[3].features[0].screens[3]"
+    },
+    {
+      "name": "GuardedNeed",
+      "focusPath": "$.modules[3].features[0].screens[4]"
+    },
+    {
+      "name": "GuardedCollectionNeed",
+      "focusPath": "$.modules[3].features[0].slices[0].screens[0]"
+    },
+    {
+      "name": "NeedWithoutShape",
+      "focusPath": "$.modules[3].features[0].slices[0].screens[1]"
+    },
+    {
+      "name": "NeedReadingUndeclaredFields",
+      "focusPath": "$.modules[3].features[0].slices[0].screens[2]"
     }
   ]
 }

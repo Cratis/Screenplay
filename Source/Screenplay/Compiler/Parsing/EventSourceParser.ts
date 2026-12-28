@@ -17,6 +17,7 @@ import { parseTypeRef, reportLegacyOptionalSuffix } from './PropertyLineParser';
 import { locationOf, SourceLine } from './SourceLine';
 
 const pinPattern = pattern(`^id\\s+"(${stringBodyPattern})"$`);
+const prefixPattern = pattern(`^prefix\\s+"(${stringBodyPattern})"$`);
 const typeDirective = sourceStreamPattern('^(identifier|streamId)\\s+([\\w.]+(?:\\[\\])?(?:\\?|\\s+optional)?)$');
 const sourceHeader = sourceStreamPattern('^eventsource\\s+([A-Za-z_]\\w*)$');
 const streamHeader = sourceStreamPattern('^stream\\s+([A-Za-z_]\\w*)$');
@@ -52,6 +53,7 @@ function parseEventStream(context: ParserContext, header: SourceLine): EventStre
     const directiveLocations: Record<string, ReturnType<typeof locationOf>> = {};
     let description: string | null = null;
     let id: string | null = null;
+    let prefix: string | undefined;
     for (let child = context.peekChild(header.indent); child !== undefined; child = context.peekChild(header.indent)) {
         context.reader.takeSignificant();
         switch (firstWord(child.content)) {
@@ -70,10 +72,13 @@ function parseEventStream(context: ParserContext, header: SourceLine): EventStre
                 break;
             case 'description': description = parseDescription(context, child, description, `Stream '${name}'`, true); break;
             case 'id': id = parsePin(context, child, name, id); break;
-            default: invalid(context, child, 'A stream accepts description, id and streamId declarations.'); context.skipBlock(child.indent); break;
+            case 'prefix':
+                prefix = parsePrefix(context, child, prefix, directiveLocations);
+                break;
+            default: invalid(context, child, 'A stream accepts description, id, prefix and streamId declarations.'); context.skipBlock(child.indent); break;
         }
     }
-    return { kind: 'EventStreamSyntax', name, streamId, streamIdParts, description, id, directiveLocations, location: locationOf(header) };
+    return { kind: 'EventStreamSyntax', name, streamId, streamIdParts, description, id, ...(prefix === undefined ? {} : { prefix }), directiveLocations, location: locationOf(header) };
 }
 
 function parseType(context: ParserContext, line: SourceLine, keyword: string, previous: TypeRefSyntax | null): TypeRefSyntax | null {
@@ -97,6 +102,25 @@ function parsePin(context: ParserContext, line: SourceLine, name: string, previo
     }
     rejectChildren(context, line, DiagnosticCodes.InvalidEventSourceDeclaration);
     return previous;
+}
+
+function parsePrefix(context: ParserContext, line: SourceLine, previous: string | undefined,
+    locations: Record<string, ReturnType<typeof locationOf>>): string | undefined {
+    const match = prefixPattern.exec(line.content);
+    const code = DiagnosticCodes.InvalidStreamIdPrefix;
+    const location = locationOf(line);
+    const duplicate = locations.prefix !== undefined;
+    locations.prefix ??= location;
+    if (duplicate || match === null) {
+        context.error(code, 'Declare at most one \'prefix "<text>"\'.', location);
+        context.skipBlock(line.indent);
+        return previous;
+    }
+    if (context.peekChild(line.indent) !== undefined) {
+        rejectChildren(context, line, code);
+        return previous;
+    }
+    return unescapeString(match[1]);
 }
 
 const qualifiedRoutePattern = sourceStreamPattern('^stream\\s+([A-Za-z_]\\w*\\.[A-Za-z_]\\w*)$');

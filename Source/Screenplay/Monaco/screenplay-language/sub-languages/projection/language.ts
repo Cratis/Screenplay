@@ -113,6 +113,7 @@ export const monarchLanguage: languages.IMonarchLanguage = {
 
     tokenizer: {
         root: [
+            [/^\s*include unmatched joins(?=\s*(?:\/\/|$))/, 'keyword'],
             [/^(\s*)(from)(\s+)(@?\w+(?:\.@?\w+)*)(\s+)(key)(\s+)(@?\w+(?:\.@?\w+)*)(\s+)(update\s+only)\b/, ['white', 'keyword', 'white', 'identifier', 'white', 'keyword', 'white', 'identifier', 'white', 'keyword']],
             // Whitespace
             { include: '@whitespace' },

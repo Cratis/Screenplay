@@ -11,6 +11,7 @@ internal static class ObserverFilterValidator
     internal static void Validate(ApplicationSyntax application, ConsistencyDeclarations declarations, ParserContext context)
     {
         var catalog = new EventSourceCatalog(application);
+        var producers = new Lazy<ProducerIndex>(() => new ProducerIndex(declarations));
         foreach (var (slice, scope) in declarations.Slices)
         {
             foreach (var reaction in slice.Reactions.Where(reaction => reaction.From is not null))
@@ -24,7 +25,7 @@ internal static class ObserverFilterValidator
                         context.Error(DiagnosticCodes.InvalidObserverFilter, "A filtered reaction requires only 'when <Event>' triggers on declared events.", trigger.Location);
                         continue;
                     }
-                    WarnIfExcluded(filter, @event, application, declarations, context);
+                    WarnIfExcluded(filter, @event, producers.Value, context);
                 }
             }
             foreach (var reducer in (slice.Reducers ?? []).Where(reducer => reducer.From is not null))
@@ -33,7 +34,7 @@ internal static class ObserverFilterValidator
                 if (!Resolve(filter, catalog, context)) continue;
                 foreach (var rule in reducer.Rules)
                 {
-                    if (declarations.Event(rule.Event, scope) is { } @event) WarnIfExcluded(filter, @event, application, declarations, context);
+                    if (declarations.Event(rule.Event, scope) is { } @event) WarnIfExcluded(filter, @event, producers.Value, context);
                 }
             }
         }
@@ -48,34 +49,51 @@ internal static class ObserverFilterValidator
         return false;
     }
 
-    static void WarnIfExcluded(ObserverFilterSyntax filter, EventSyntax @event, ApplicationSyntax application, ConsistencyDeclarations declarations, ParserContext context)
+    static void WarnIfExcluded(ObserverFilterSyntax filter, EventSyntax @event, ProducerIndex producers, ParserContext context)
     {
-        if (@event.Origin is not null || declarations.Slices.Any(entry => entry.Slice.Commands.Any(command => command.Handler is not null))) return;
-        var routes = new List<CommandStreamSyntax?>();
-        if (@event.Visibility == EventVisibility.Public && declarations.Slices.Any(entry =>
-            entry.Slice.Projections.Any(projection => ReferenceEquals(declarations.Event(projection.ReadModel ?? projection.Name, entry.Scope), @event)) ||
-            (entry.Slice.Reducers ?? []).Any(reducer => ReferenceEquals(declarations.Event(reducer.ReadModel, entry.Scope), @event))))
-        {
-            routes.Add(null);
-        }
-        foreach (var (slice, scope) in declarations.Slices)
-        {
-            foreach (var command in slice.Commands)
-            {
-                routes.AddRange(command.Produces.Where(produced => ReferenceEquals(declarations.Event(produced.Event, scope), @event)).Select(produced => produced.Stream ?? command.Stream));
-            }
-            foreach (var produced in slice.Reactions.SelectMany(reaction => reaction.Triggers).SelectMany(ReactionProductions.In))
-            {
-                if (ReferenceEquals(declarations.Event(produced.Event, scope), @event)) routes.Add(null);
-            }
-            foreach (var append in slice.Captures.SelectMany(capture => capture.Appends.Concat(capture.Children.SelectMany(child => child.Appends)).Concat(capture.Nested.SelectMany(nested => nested.Appends))))
-            {
-                if (ReferenceEquals(declarations.Event(append.Event, scope), @event)) routes.Add(null);
-            }
-        }
-        if (routes.Count > 0 && routes.TrueForAll(route => route is null || route.EventSource != filter.EventSource || (filter.Stream is not null && route.Stream != filter.Stream)))
+        if (@event.Origin is not null || producers.HasHandler) return;
+        if (producers.RoutesByEvent.TryGetValue(@event, out var routes) && routes.TrueForAll(route => route is null || route.EventSource != filter.EventSource || (filter.Stream is not null && route.Stream != filter.Stream)))
         {
             context.Warning(DiagnosticCodes.ObserverFilterExcludesEveryProducer, $"The observer filter excludes every statically known producer of '{@event.Name}'.", filter.Location);
+        }
+    }
+
+    // Every statically known producer route of every event, collected in one pass over the slices.
+    sealed class ProducerIndex
+    {
+        internal ProducerIndex(ConsistencyDeclarations declarations)
+        {
+            var hasHandler = false;
+            foreach (var (slice, scope) in declarations.Slices)
+            {
+                foreach (var command in slice.Commands)
+                {
+                    if (command.Handler is not null) hasHandler = true;
+                    foreach (var produced in command.Produces) Add(declarations.Event(produced.Event, scope), produced.Stream ?? command.Stream);
+                }
+                foreach (var produced in slice.Reactions.SelectMany(reaction => reaction.Triggers).SelectMany(ReactionProductions.In)) Add(declarations.Event(produced.Event, scope), null);
+                foreach (var append in slice.Captures.SelectMany(capture => capture.Appends.Concat(capture.Children.SelectMany(child => child.Appends)).Concat(capture.Nested.SelectMany(nested => nested.Appends))))
+                {
+                    Add(declarations.Event(append.Event, scope), null);
+                }
+                foreach (var target in slice.Projections.Select(projection => projection.ReadModel ?? projection.Name).Concat((slice.Reducers ?? []).Select(reducer => reducer.ReadModel)))
+                {
+                    if (declarations.Event(target, scope) is { Visibility: EventVisibility.Public } @event) Add(@event, null);
+                }
+            }
+
+            HasHandler = hasHandler;
+        }
+
+        internal bool HasHandler { get; }
+
+        internal Dictionary<EventSyntax, List<CommandStreamSyntax?>> RoutesByEvent { get; } = new(ReferenceEqualityComparer.Instance);
+
+        void Add(EventSyntax? @event, CommandStreamSyntax? route)
+        {
+            if (@event is null) return;
+            if (!RoutesByEvent.TryGetValue(@event, out var routes)) RoutesByEvent[@event] = routes = [];
+            routes.Add(route);
         }
     }
 }

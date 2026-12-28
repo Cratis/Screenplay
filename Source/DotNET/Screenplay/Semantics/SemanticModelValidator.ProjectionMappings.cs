@@ -92,7 +92,7 @@ internal static partial class SemanticModelValidator
                 return;
             }
 
-            if (value is SemanticProjectionEventContextValue)
+            if (value is SemanticProjectionEventContextValue && !untyped)
             {
                 if (identity.IsCollection || UnderlyingPrimitive(identity) != type!.Primitive)
                 {
@@ -137,33 +137,43 @@ internal static partial class SemanticModelValidator
                     throw new InvalidSemanticContract($"Projection operation '{mapping.Operation}' has an invalid source shape.");
                 }
 
-                switch (mapping.Operation)
-                {
-                    case SemanticProjectionOperation.Set or SemanticProjectionOperation.SetOnce:
-                        ValidateSet(mapping.Source!, target.Type, sources);
-                        break;
-                    case SemanticProjectionOperation.Clear when !target.Type.IsOptional:
-                        throw new InvalidSemanticContract("A projection clear requires an optional target.");
-                    case SemanticProjectionOperation.Add or SemanticProjectionOperation.Subtract
-                        or SemanticProjectionOperation.Increment or SemanticProjectionOperation.Decrement:
-                        RequireNumeric(target.Type, "projection arithmetic target");
-                        if (mapping.Source is not null)
+                ValidateProjectionMappingTypes(mapping.Operation, mapping.Source, mapping.Factor, target.Type, sources);
+            }
+        }
+
+        void ValidateProjectionMappingTypes(
+            SemanticProjectionOperation operation,
+            SemanticProjectionValue? source,
+            SemanticProjectionValue? factor,
+            SemanticTypeReference target,
+            Dictionary<SemanticId, SemanticProperty>? sources)
+        {
+            switch (operation)
+            {
+                case SemanticProjectionOperation.Set or SemanticProjectionOperation.SetOnce:
+                    ValidateSet(source!, target, sources);
+                    break;
+                case SemanticProjectionOperation.Clear when !target.IsOptional:
+                    throw new InvalidSemanticContract("A projection clear requires an optional target.");
+                case SemanticProjectionOperation.Add or SemanticProjectionOperation.Subtract
+                    or SemanticProjectionOperation.Increment or SemanticProjectionOperation.Decrement:
+                    RequireNumeric(target, "projection arithmetic target");
+                    if (source is not null)
+                    {
+                        RequireNumeric(ResolveProjectionValue(source, sources, out _), "projection arithmetic operand");
+                    }
+
+                    if (factor is not null)
+                    {
+                        if (!_semanticVersion.IsAtLeast(SemanticVersion.V29) || operation is not (SemanticProjectionOperation.Add or SemanticProjectionOperation.Subtract))
                         {
-                            RequireNumeric(ResolveProjectionValue(mapping.Source, sources, out _), "projection arithmetic operand");
+                            throw new InvalidSemanticContract("A projection product operand requires ESM v29 and an add or subtract mapping.");
                         }
 
-                        if (mapping.Factor is not null)
-                        {
-                            if (!_semanticVersion.IsAtLeast(SemanticVersion.V29) || mapping.Operation is not (SemanticProjectionOperation.Add or SemanticProjectionOperation.Subtract))
-                            {
-                                throw new InvalidSemanticContract("A projection product operand requires ESM v29 and an add or subtract mapping.");
-                            }
+                        RequireNumeric(ResolveProjectionValue(factor, sources, out _), "projection arithmetic factor");
+                    }
 
-                            RequireNumeric(ResolveProjectionValue(mapping.Factor, sources, out _), "projection arithmetic factor");
-                        }
-
-                        break;
-                }
+                    break;
             }
         }
 
@@ -288,7 +298,10 @@ internal static partial class SemanticModelValidator
         {
             if (type?.IsCollection != false || UnderlyingPrimitive(type) is not (SemanticPrimitiveType.WholeNumber or SemanticPrimitiveType.DecimalNumber))
             {
-                throw new InvalidSemanticContract($"A {description} must be one numeric value.");
+                throw new InvalidSemanticContract($"A {description} must be one numeric value.")
+                {
+                    RejectedSourceType = type
+                };
             }
         }
     }

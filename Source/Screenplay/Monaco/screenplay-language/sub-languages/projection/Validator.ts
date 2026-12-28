@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import type { editor } from 'monaco-editor';
+import { DiagnosticCodes, parseProjectionSource } from '@cratis/screenplay-compiler';
 import type { JsonSchema, ReadModelInfo, DraftReadModelInfo } from './index';
 import type { ProjectionValidationScope } from './ProjectionValidationScope';
 import { fenceMap } from '../../document-context';
@@ -61,6 +62,14 @@ export class Validator {
         if (!header) return markers;
 
         this.validateBody(lines, header, markers);
+        if (content.includes('include unmatched joins')) {
+            for (const diagnostic of parseProjectionSource(content).diagnostics) {
+                if (diagnostic.code !== DiagnosticCodes.InvalidIncludeUnmatchedJoins) continue;
+                const { line, column } = diagnostic.location;
+                const length = 'include unmatched joins'.length;
+                markers.push({ ...this.createMarker({ lineNumber: line, col: column, length }, 8, diagnostic.message), code: diagnostic.code });
+            }
+        }
         this.appendEventContextMarkers(lines, markers);
         return markers;
     }

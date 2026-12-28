@@ -138,7 +138,7 @@ The unescaped directives `namespace`, `sequence`, `correlation`, `causation`, `c
 
 ## Command stream routing
 
-Use `stream Source.Stream` to select a declared [event source and stream](event-sources.md). Map a scalar keyed stream with nested `streamId = <value>`. For a composite stream, nest a bare `streamId` header and one `<part> = <source>` mapping for every declared part, exactly once. Mapping order is free; the printer retains it. Each source is a nominally compatible nonoptional command path or scalar literal. Literals are checked like any stream id: text must be non-empty, well-formed and NFC, and an integer must lie within ±(2^53−1) in the default Double numeric mode. The command's identifier and each event's destination must have the source's identifier type, otherwise `PLAY0504` is an error. Scalar and composite mapping forms cannot substitute for one another. This route never supplies the event's `for` destination and does not change plain-production allocation or inline defaults. Handler commands may author routing without statically declared events; `handler` with `produces` is still prohibited.
+Use `stream Source.Stream` to select a declared [event source and stream](event-sources.md). Map a scalar keyed stream with nested `streamId = <value>`. For a composite stream, nest a bare `streamId` header and one `<part> = <source>` mapping for every declared part, exactly once. State the key only, even when the stream declares a [stream id prefix](event-sources.md#stream-id-prefixes). Mapping order is free; the printer retains it. Each source is a nominally compatible nonoptional command path or scalar literal. Literals are checked like any stream id: text must be non-empty, well-formed and NFC, and an integer must lie within ±(2^53−1) in the default Double numeric mode. The command's identifier and each event's destination must have the source's identifier type, otherwise `PLAY0504` is an error. Scalar and composite mapping forms cannot substitute for one another. This route never supplies the event's `for` destination and does not change plain-production allocation or inline defaults. Handler commands may author routing without statically declared events; `handler` with `produces` is still prohibited.
 
 Both viable stream/property interpretations remain blocking `PLAY0505` candidates, never a guessed route. Source/stream declarations and routed commands select executable semantic model **v8**. Executable mappings read direct, required, non-collection, non-generated command properties or literals. Paths remain refused with `PLAY0268`; generated mappings are refused with `PLAY0273`. A command event production may override the whole route with its own `stream Source.Stream` and scalar or composite `streamId` mappings. Other productions keep the command route. Overrides and reaction/reducer filters select ESM v10. New concurrency flags remain unadmitted. The board lists each authored production override in command details.
 
@@ -275,6 +275,66 @@ Decide records the unfiltered fact-log boundary and each read's key plus the vie
 #### Keys the event store refuses
 
 A protected read decides over a key that arrives at run time, so the key itself can be one the event store cannot decide over. The shapes are: empty, whitespace-only, exactly `*`, containing `#` anywhere, and leading or trailing whitespace. Such a key, or any part of a composite key, behaves as a missing view: `Validation` with `<ReadModel> does not exist.`, decided before the world is consulted. This is the same keyless message as for an absent instance. It rejects even when the world holds an instance stored at that key. The message change is a major portable contract change. Published keyed vectors remain frozen, with exact dispositions and named runnable keyless replacements (`ProtectedReadReplacements.V25R2` and `RacesV1R3`). Only protected reads change; [decision 0171](https://github.com/Cratis/Screenplay/blob/main/decisions/0171-protected-read-refusals-omit-keys.md) supersedes the keyed refusal from 0091. Refused shapes, property-rule ordering, world preservation and the absence of command facts on refusal are unchanged. Hosts map their store's refusal to this outcome, and the [published vectors](interoperability.md#protected-reads-of-refused-keys) (`ProtectedCommandReadsCorpus.V25`) pin it.
+
+### Limit a count across many event sources
+
+Suppose a member may hold at most three loans at a time. Borrowing is recorded on the item, so each loan sits on a different event source, and a protected read cannot count across them. Record one fact on each event source instead, both in the same command: `ItemBorrowed` on the item and `LoanTaken` on the member. A view keyed by the member counts the member's own facts.
+
+`BorrowItem` guards the item and the member. These are excerpts from the [complete model](https://github.com/Cratis/Screenplay/blob/main/Documentation/screenplay/fixtures/member-loan-limit.play), which declares `command reads protected` and includes specifications:
+
+```screenplay
+command BorrowItem
+  itemId   ItemId identifier
+  memberId MemberId
+  reads ItemLoan as item by itemId
+  reads MemberLoans as loans by memberId
+  validate
+    require item.onLoan == false
+      message "The item is already on loan"
+    require loans.active < 3
+      message "A member may hold at most three loans"
+  produces ItemBorrowed
+    for itemId
+    memberId = memberId
+  produces LoanTaken
+    for memberId
+    itemId = itemId
+
+event ItemBorrowed
+  memberId MemberId
+
+event LoanTaken
+  itemId ItemId
+```
+
+`MemberLoans` counts the loans from events on the member's event source:
+
+```screenplay
+readmodel MemberLoans
+  id     MemberId key
+  active Int
+
+projection MemberLoansProjection => MemberLoans
+  no automap
+  from MemberRegistered
+    id     = $eventSourceId
+    active = 0
+  from LoanTaken
+    increment active
+  from LoanReturned
+    decrement active
+  remove with MemberRemoved
+```
+
+If two borrows for a member with two loans decide at the same time, both read `2`. The first to commit records both its facts. The second returns `Conflict` / `DecisionStateChanged` and records nothing, not even `ItemBorrowed`. The caller has to send it again, and the new decision reads `3` and is refused. Borrows of different items by different members do not conflict.
+
+The limit belongs to the command, not to the event store: only commands that make this read and require the limit are guarded. A reaction, an import or another command that appends `LoanTaken` without reading `MemberLoans` and requiring the limit can take a member past three.
+
+The count starts at registration. A protected read refuses a missing row, so `MemberRegistered` creates it with `active = 0` before the first loan. Keep the rules that stop the count from being reset or lowered by mistake: one registration per member and per item, no member removal while loans are active, no item removal while it is on loan, and a return only by the borrower. The count includes only recorded `LoanTaken` and `LoanReturned` facts. If your history holds loans only on items, backfilling the member facts is separate work.
+
+Do not count the item events directly. A `MemberLoans` view built from `ItemBorrowed` and keyed by `memberId` is refused with [`PLAY0781` / `payload-key`](diagnostics.md#protected-command-reads). Keying it by `$eventSourceId` instead counts per item, not per member.
+
+For a check that also covers writers that skip the command, consider a composite [unique constraint](constraints.md#unique-property-values) on member and loan slot, declared on the item's event and released by the return, because an event source holds only one value per constraint. It stops two items from claiming the same slot, but every writer still has to stay within slots 1 to 3, and choosing a taken slot is refused even when another is free.
 
 ### Deciding and committing from a host
 
@@ -603,6 +663,7 @@ Every rule above parses, prints and round-trips. The executable semantic model (
 | `>`, `>=`, `<`, `<=` | a whole or decimal number | a number of the property's type |
 | `==`, `!=` | text, an enum member, a whole or decimal number, or a boolean | a literal of the property's type, or a bare member name of an enum concept |
 | `==`, `!=`, `>`, `>=`, `<`, `<=` (ESM v26) | a scalar Date or DateTime command property | a date literal of the same primitive; DateTime needs an offset or Z |
+| `== null`, `!= null` in `produces when` only (ESM v88) | a direct optional command property of any type | see [Test whether a property was supplied](#test-whether-a-property-was-supplied); not admitted in `require` or as a validation rule |
 | `==`, `!=` in `require` and `produces when` only (ESM v28) | a required scalar Uuid command property or protected read path | see [Uuid equality](#uuid-equality-in-command-conditions); not admitted as a validation rule |
 | `length ==` | text that is not an enum | a non-negative whole number |
 | `all >`, `all >=` | a collection of whole or decimal numbers | a number of the element type |
@@ -664,6 +725,8 @@ command KeepWindow
     to >= "2026-01-01T00:00:00Z"
 ```
 
+A [`Time`](concepts.md#time-of-day) compares by time within one day (ESM v86); a `validate` rule takes a literal right operand for it.
+
 `Date` compares calendar dates without a time zone. `DateTime` compares UTC instants at tick precision (seven fractional digits), including equality between different offsets naming the same instant. Literals bind to canonical text: `yyyy-MM-dd` or UTC with seven fractional digits and `Z`. An invalid date literal or a DateTime literal without an offset reports `PLAY0273`. A refused comparison reports only `PLAY0268`, without checking its literals.
 
 Every DateTime input property used by a comparison must carry an offset or `Z`. Input validation rejects a missing offset with a Validation outcome before any rule runs, even when a condition short-circuits or a production is skipped. Targets apply this before deserialization can attach a local offset. A target that cannot preserve tick precision refuses the comparison; JavaScript `Date` alone is insufficient. Client validators omit date ordering rules. Specification `then` matching, read-model keys, constraints and freshness keep ordinal equality. `$context`, protected read paths, `today`, mixed Date/DateTime operands and reaction `where` remain refused.
@@ -684,7 +747,7 @@ command RegisterInvoice
 
 The comparison is ordinal equality of the canonical spelling. Every Uuid reaching a condition is already canonical, so this is value equality; specification `then` matching, read-model keys, constraints and freshness are unchanged. When a protected read finds no instance, [protected read absence](#what-the-executable-model-admits) applies unchanged. Commands invoked by a reaction evaluate these conditions the same way.
 
-Command `require` conditions over command properties and constants are admitted in ESM v1: equality on scalar text, enumeration, number or Boolean; ordering on numbers only. ESM v26 adds the date comparisons above and ESM v28 adds the Uuid equality above. Both property operands must have compatible types. Under `command reads protected`, either operand may instead be a declared read's single-level property path. Requirements run after property validation and required-read presence checks and before production; a false requirement rejects with its message (or a default message). Concept `require` is not admitted: declare a concept validation rule instead.
+Command `require` conditions over command properties and constants are admitted in ESM v1: equality on scalar text, enumeration, number or Boolean; ordering on numbers only. ESM v26 adds the date comparisons above and ESM v28 adds the Uuid equality above. Both property operands must have compatible types and be required; the one exception is the [presence test](#test-whether-a-property-was-supplied) in `produces when`, which `require` does not admit. Under `command reads protected`, either operand may instead be a declared read's single-level property path. Requirements run after property validation and required-read presence checks and before production; a false requirement rejects with its message (or a default message). Concept `require` is not admitted: declare a concept validation rule instead.
 
 ## Authorization
 
@@ -763,7 +826,7 @@ module Stock
         movementId MovementId
 ```
 
-The mapping is admitted when all of these hold: both concepts are over the same primitive, neither is an enumeration, the source is not optional when the target is required, and the target concept declares no rule the source concept does not also declare, so the value is already proved. A personal-data or secret classification on the source must be repeated on the target. Anything else is still the type mismatch error. The check applies to every property mapping: `produces`, reaction productions and invocations, and projections. A model that needs the conversion selects language/semantic `29.0`; models using none keep their existing version and bytes.
+The mapping is admitted when all of these hold: both concepts are over the same primitive, neither is an enumeration, the source is not optional when the target is required (unless the production's condition [proves it present](#test-whether-a-property-was-supplied)), and the target concept declares no rule the source concept does not also declare, so the value is already proved. A personal-data or secret classification on the source must be repeated on the target. Anything else is still the type mismatch error. The check applies to every property mapping: `produces`, reaction productions and invocations, and projections. A model that needs the conversion selects language/semantic `29.0`; models using none keep their existing version and bytes.
 
 ### Mapping sources
 
@@ -858,6 +921,40 @@ produces when $env.WELCOME_EMAILS_ENABLED == "true"
 ```
 
 Multiple `produces when` blocks form mutually exclusive or overlapping branches — each condition is evaluated independently. When all conditions are false, execution accepts the command and appends no facts. ESM v1 also rejects arithmetic in mappings: Chronicle's projection language has no binary operators (Decision 0001).
+
+### Test whether a property was supplied
+
+From ESM v88, a command's `produces when` can test whether an optional command property was supplied. `note != null` holds when it was, and `note == null` when it was not.
+
+```screenplay
+command ChangeInvoiceStatus
+  invoiceId InvoiceId identifier
+  status String
+  note String optional
+
+  produces InvoiceStatusChanged
+    for invoiceId
+    status = status
+
+  produces when note != null
+    InvoiceNoteAdded
+      for invoiceId
+      note = note
+
+  produces when note == null
+    InvoiceNoteSkipped
+      for invoiceId
+```
+
+`InvoiceNoteAdded.note` can be required: inside `produces when note != null` the property is proven present, so a direct mapping such as `note = note` may fill it.
+
+- The left side is a direct optional property of the command. It can be of any type, including a collection or a composite. A nested path or a read path is not admitted.
+- The test never looks at the value. `""` and an empty list are supplied; only an omitted value is absent, and an omitted value and `null` are the same thing.
+- `and` keeps what either side proves, so `note != null and status == "sent"` proves `note`. `or` proves nothing, and neither does `note == null`.
+- The proof only lets a direct mapping in that production fill a required event property. It does not change the type rules of the mapping, and it does not apply to `for`, tags, the response, other productions or other comparisons: `note != null and note == "x"` stays refused.
+- Each `produces when` is evaluated on its own. There is no `else`.
+
+Testing a required property reports `PLAY0268`, because it is always present, and so does a presence test in `require`. The test is not admitted in reaction `where`, a policy condition, a lifecycle guard or any other condition, and `null` is refused with `>`, `<` and the text operators. Mapping an optional property to a required event property without the proof reports `PLAY0273` and suggests `produces when note != null`. Query row filters and row tones keep their own `null` comparisons. A model without a presence test keeps its earlier version. See [decision 0219](https://github.com/Cratis/Screenplay/blob/main/decisions/0219-presence-tests-in-production-conditions-esm-v88.md).
 
 ## The `handler` block
 
@@ -1083,4 +1180,4 @@ command RegisterInvoice
 | `streamId <Name>` | Scope the check to an event stream id |
 | `events <EventType>[, ...]` | Scope the check to the listed event types |
 
-All dimensions are optional and each appears at most once, but the block must declare at least one — an empty `concurrency` block is a compile error. A command without a `concurrency` block does not append unchecked: Chronicle's default optimistic concurrency strategy applies to every append, narrowed by the append's routing metadata. It skips only the first append into a scope, unless `CheckFirstAppendIntoAScope` is turned on or the append uses `ExpectingNoMatchingEvent()`. The executable model does not bind the `concurrency` block yet. Under `command reads protected`, combining it with command `reads` reports blocking `PLAY0783`; the compiler never guesses which consistency boundary you meant. See [Chronicle concurrency](https://github.com/Cratis/Chronicle/blob/main/Documentation/events/concurrency.mdx).
+All dimensions are optional and each appears at most once, but the block must declare at least one — an empty `concurrency` block is a compile error. A command without a `concurrency` block does not append unchecked: Chronicle's default optimistic concurrency strategy applies to every append, narrowed by the append's routing metadata. It skips only the first append into a scope, unless `CheckFirstAppendIntoAScope` is turned on or the append uses `ExpectingNoMatchingEvent()`. No executable model version includes the `concurrency` block, and a command that has one reports `PLAY0271`. Remove the block to use the default check, and protect a decision with protected command reads or a [constraint](constraints.md). Under `command reads protected`, combining it with command `reads` reports blocking `PLAY0783`; the compiler never guesses which consistency boundary you meant. See [Chronicle concurrency](https://github.com/Cratis/Chronicle/blob/main/Documentation/events/concurrency.mdx).

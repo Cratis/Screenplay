@@ -475,6 +475,11 @@ public abstract partial class ScreenplaySyntaxWalker
 
         foreach (var screen in syntax.Screens) VisitScreen(screen);
 
+        foreach (var scenario in syntax.Scenarios)
+        {
+            VisitScenario(scenario);
+        }
+
         foreach (var slice in syntax.Slices)
         {
             VisitSlice(slice);

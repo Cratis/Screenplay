@@ -131,6 +131,7 @@ eventsource Payment
   identifier PaymentId
   stream Transactions
     streamId InvoiceId
+    prefix "invoice:"
   stream Audit
     streamId
       invoice InvoiceId
@@ -291,9 +292,9 @@ system Mailer
   description "The transactional mail service that sends invoices and receipts"
   extension "ghcr.io/cratis/extension-mail" version 2
   setting apiKey from secret MailerApiKey
-  setting apiKey in Staging from secret MailerSandboxApiKey
+  setting apiKey in Mail-Sandbox from secret MailerSandboxApiKey
   setting senderName = "Invoicing"
-  setting senderName in Staging = "Invoicing (staging)"
+  setting senderName in Mail-Sandbox = "Invoicing (staging)"
   setting retries = 3
   setting trackOpens = false
   activation on demand idle after 10 minutes
@@ -365,6 +366,12 @@ policy IsCustomer
 policy OwnsInvoice
   require claim "customerId" matches subject
 
+// The profile records whose it is, so the policy compares that with who is asking.
+// A caller without a user name is refused, as is anyone when there is no profile.
+policy OwnsBillingProfile
+  reads CustomerProfileReadModel as profile by userName
+  require authenticated and profile.email == $identity.userName
+
 policy IsAuditor
   require role "Auditor" and claim "tenant" matches $context.tenant
 
@@ -382,7 +389,7 @@ policy IsWithinCreditLimit
   file "Policies/IsWithinCreditLimit.cs"
 
 // A focused draft-creation witness uses portable positive policies. Broader
-// personas below include negation or ownership and keep explicit callers.
+// personas below exclude a claim or check ownership and keep explicit callers.
 persona InvoiceDraftCreator
   description "Starts invoice drafts as invoice management staff"
   goal "Start a draft in seconds"
@@ -457,7 +464,7 @@ availability AuditTrailEnabled
 // setting can have its own value in it; without one the rehearsal uses the production value.
 // Who may select it is gated like a command: available to preview tenants by their production grants,
 // then authorized for invoicing staff. Accountants may switch parts off while trying it out.
-rehearsal Staging
+rehearsal Mail-Sandbox
   description "Try invoicing against the mail sandbox before it reaches customers"
   available for Preview
   authorize IsInvoicingStaff
@@ -770,9 +777,10 @@ sample data NordicDemo
   // A shape may also name a declared 'shape': its rows are checked against that contract.
   shape InvoiceSummary
     row
-      number  = "INV-1001"
-      status  = "sent"
-      dueDate = "2026-11-14"
+      invoiceId = "0192b6a0-7c1e-7b3a-9d0e-4f6a1c2b3d4e"
+      number    = "INV-1001"
+      status    = "sent"
+      dueDate   = "2026-11-14"
 
 // ------------------------------------------------------------
 // Behaviors - named interaction wiring, attached with 'uses'
@@ -1002,10 +1010,11 @@ workflow CollectOverdue
 // what the screen reads. The slice that adopts the screen supplies the data from one of its queries.
 shape InvoiceSummary
   description "What the overview screens read of one invoice"
-  number   InvoiceNumber
-  status   InvoiceStatus
-  dueDate  Date
-  dueState String
+  invoiceId InvoiceId
+  number    InvoiceNumber
+  status    InvoiceStatus
+  dueDate   Date
+  dueState  String
 
 // A screen at the top of the document belongs to no module and no slice. 'data <Shape>[]' without a
 // query is a need; 'as' tells apart two needs of the same shape.
@@ -1253,7 +1262,7 @@ module Invoicing
       table InvoiceSummary
         column number
         column dueState
-        on row-click navigate to InvoiceDetails by number
+        on row-click navigate to InvoiceDetails by invoiceId
 
     // The invoice list's buttons, filters and counters, for every screen of the feature.
     outlet actions extends
@@ -1471,11 +1480,11 @@ module Invoicing
             paymentTerms = paymentTerms
             dueDate      = dueDate
 
+        // Checks the append against the named events only. No executable model version
+        // includes this block (PLAY0271), so a model that has to run protects the decision
+        // with protected command reads or a constraint.
         concurrency
           eventSource
-          sourceType Invoice
-          streamType Invoicing
-          streamId Primary
           events InvoiceRegistered, InvoiceCancelled
 
       // A later revision of a contract is a new generation of the same event,
@@ -1907,6 +1916,11 @@ module Invoicing
             for invoiceId
             overdueAt = $context.occurred
 
+        produces when status == "overdue" and note != null
+          InvoiceOverdueNoteRecorded
+            for invoiceId
+            note = note
+
         produces when status == "draft"
           InvoiceStatusChanged
             for invoiceId
@@ -1923,6 +1937,9 @@ module Invoicing
 
       event InvoiceMarkedOverdue
         overdueAt DateTime
+
+      event InvoiceOverdueNoteRecorded
+        note String
 
       event InvoiceStatusChanged
         status    InvoiceStatus
@@ -1962,6 +1979,30 @@ module Invoicing
         then readmodel InvoiceListReadModel
           invoiceId = "9c858901-8a57-4791-81fe-4c455b099bc9"
           status    = "sent"
+
+      specification MarkingAnInvoiceOverdueWithANote
+        given caller
+          authenticated
+          role "Accountant"
+        when ChangeInvoiceStatus
+          invoiceId = "9c858901-8a57-4791-81fe-4c455b099bc9"
+          status    = "overdue"
+          note      = "Second reminder sent"
+        then InvoiceMarkedOverdue
+          for "9c858901-8a57-4791-81fe-4c455b099bc9"
+        then InvoiceOverdueNoteRecorded
+          for "9c858901-8a57-4791-81fe-4c455b099bc9"
+          note = "Second reminder sent"
+
+      specification MarkingAnInvoiceOverdueWithoutANote
+        given caller
+          authenticated
+          role "Accountant"
+        when ChangeInvoiceStatus
+          invoiceId = "9c858901-8a57-4791-81fe-4c455b099bc9"
+          status    = "overdue"
+        then InvoiceMarkedOverdue
+          for "9c858901-8a57-4791-81fe-4c455b099bc9"
 
       specification RefusingToCancelThroughAStatusChange
         given caller
@@ -2121,18 +2162,22 @@ module Invoicing
       command UpdateBillingContact
         invoiceId      InvoiceId identifier
         billingContact BillingContact
+        remindAt       Time
 
         authorize CanManageInvoice
 
         validate
           billingContact.email matches email message "Must be a valid email address"
+          remindAt >= "08:00"                message "Reminders are sent from 08:00"
 
         produces BillingContactUpdated
           for invoiceId
-          email = billingContact.email
+          email    = billingContact.email
+          remindAt = remindAt
 
       event BillingContactUpdated
-        email EmailAddress
+        email    EmailAddress
+        remindAt Time optional
 
       screen UpdateBillingContactScreen
         fits panel, dialog
@@ -2154,9 +2199,11 @@ module Invoicing
           billingContact
             name  = "Grace Hopper"
             email = "grace@acme.test"
+          remindAt = "09:30"
         then BillingContactUpdated
           for "9c858901-8a57-4791-81fe-4c455b099bc9"
-          email = "grace@acme.test"
+          email    = "grace@acme.test"
+          remindAt = "09:30"
 
       specification RejectingAMalformedEmail
         given caller
@@ -2167,7 +2214,20 @@ module Invoicing
           billingContact
             name  = "Grace Hopper"
             email = "not-an-email"
+          remindAt = "09:30"
         then error "Must be a valid email address"
+
+      specification RejectingAReminderBeforeTheWorkingDay
+        given caller
+          authenticated
+          role "InvoiceManager"
+        when UpdateBillingContact
+          invoiceId = "9c858901-8a57-4791-81fe-4c455b099bc9"
+          billingContact
+            name  = "Grace Hopper"
+            email = "grace@acme.test"
+          remindAt = "07:30"
+        then error "Reminders are sent from 08:00"
 
     // No screen: the row's 'Remind' hook runs it, because its one input comes from the selected row.
     slice StateChange SendInvoiceReminder
@@ -4503,6 +4563,11 @@ module Invoicing
       query GetMyBillingProfile => CustomerProfileReadModel optional
         by userName EmailAddress from $identity.userName
 
+      // A link can name the profile, so the policy decides whether the caller owns it.
+      query GetBillingProfile => CustomerProfileReadModel optional
+        by userName EmailAddress
+        authorize OwnsBillingProfile
+
       projection BillingProfiles => CustomerProfileReadModel
         from BillingContactUpdated key email
           userName = email
@@ -4523,6 +4588,43 @@ module Invoicing
         when query GetMyBillingProfile
         then result
           email = "alice@example.com"
+
+      specification OpeningMyOwnBillingProfile
+        given caller
+          authenticated
+          role "Customer"
+          userName "alice@example.com"
+        given readmodel CustomerProfileReadModel
+          userName = "alice@example.com"
+          email    = "alice@example.com"
+        when query GetBillingProfile
+          userName = "alice@example.com"
+        then result
+          email = "alice@example.com"
+
+      specification RejectingSomeoneElsesBillingProfile
+        given caller
+          authenticated
+          role "Customer"
+          userName "bob@example.com"
+        given readmodel CustomerProfileReadModel
+          userName = "alice@example.com"
+          email    = "alice@example.com"
+        when query GetBillingProfile
+          userName = "alice@example.com"
+        then denied
+
+      specification RejectingACallerWithoutAUserName
+        given caller
+          authenticated
+          role "Customer"
+          id "alice@example.com"
+        given readmodel CustomerProfileReadModel
+          userName = "alice@example.com"
+          email    = "alice@example.com"
+        when query GetBillingProfile
+          userName = "alice@example.com"
+        then denied
 
     // Another view with no events behind it - the credit bureau owns the facts.
     slice StateView CreditStatus
@@ -4649,9 +4751,10 @@ module Invoicing
       description "How busy each invoice, payment and customer is - every event, per event source"
 
       readmodel SourceActivityReadModel
-        sourceId     String
-        totalEvents  Int
-        lastOccurred DateTime optional
+        sourceId          String
+        totalEvents       Int
+        lastOccurred      DateTime optional
+        lastInvoicePaidAt DateTime optional
 
       query GetSourceActivity => observable SourceActivityReadModel optional
         by sourceId String
@@ -4665,6 +4768,11 @@ module Invoicing
           sourceId     = $eventSourceId
           lastOccurred = $eventContext.occurred
           count totalEvents
+          // Count a payment even when there is no existing activity row to enrich.
+          include unmatched joins
+        join existingInvoiceActivity on sourceId
+          with InvoicePaid
+            lastInvoicePaidAt = paidAt
 
       screen SystemActivity
         title "Activity"

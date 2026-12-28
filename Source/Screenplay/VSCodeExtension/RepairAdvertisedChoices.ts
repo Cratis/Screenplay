@@ -96,8 +96,18 @@ export function renameProposalTarget(choice: RenameChoice) {
     return { target: choice.subject, expectedName: choice.name, eventNeverPersisted: false, formatting: 'PreserveTrivia' };
 }
 
-export function renameNameError(expectedName: string, newName: string): string | undefined {
-    if (!/^[\p{L}_][\p{L}\p{Nd}_]*$/u.test(newName)) return 'Enter a non-empty identifier using letters, digits and underscores, starting with a letter or underscore.';
+// A rehearsal name allows hyphens and reserves two names; every other declaration is a plain identifier.
+const rehearsalName = /^[A-Za-z][A-Za-z0-9-]{0,31}$/;
+const reservedRehearsalNames = new Set(['production', 'main']);
+
+export function renameNameError(expectedName: string, newName: string, kind?: string): string | undefined {
+    if (kind === 'RehearsalSyntax') {
+        if (reservedRehearsalNames.has(newName.toLowerCase()) || !rehearsalName.test(newName)) {
+            return `'${newName}' cannot name a rehearsal: a rehearsal name starts with a letter followed by up to 31 letters, digits or hyphens, and 'Production' and 'Main' are reserved.`;
+        }
+    } else if (!/^[\p{L}_][\p{L}\p{Nd}_]*$/u.test(newName)) {
+        return 'Enter a non-empty identifier using letters, digits and underscores, starting with a letter or underscore.';
+    }
     if (newName === expectedName) return 'The new name must differ from the current name.';
     return undefined;
 }

@@ -11,13 +11,13 @@ into the consuming project; it has no runtime assembly or public binary API.
 It is test support, not a Screenplay identity or wire-format replacement.
 
 ```xml
-<PackageReference Include="Cratis.Screenplay.Conformance" Version="VERSION-preview" PrivateAssets="all" />
+<PackageReference Include="Cratis.Screenplay.Conformance" Version="VERSION" PrivateAssets="all" />
 ```
 
-For a Screenplay version without a suffix, replace `VERSION` with the version
-used by the renderer under test; the package adds the `-preview` suffix.
+Replace `VERSION` with the Screenplay version used by the renderer under test.
 The sources require C# 12 or later, nullable annotations, and .NET 10 or later.
-No test framework is required by the packaged sources.
+No test framework is required by the packaged sources. The files are marked as
+generated code, so the analyzers in the consuming project skip them.
 
 ## Compare meaning rather than assigned identities
 

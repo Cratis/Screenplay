@@ -15,29 +15,44 @@ internal sealed partial class ActionSubjectResolver(ApplicationSyntax applicatio
     {
         var effective = application with
         {
-            Modules = [.. application.Modules.Select(module => module with { Features = Features(module.Features) })]
+            Screens = Screens(application.Screens, new([])),
+            Modules = [.. application.Modules.Select(Module)]
         };
         return new(effective, _diagnostics);
     }
 
-    FeatureSyntax[] Features(IEnumerable<FeatureSyntax> features) => [.. features.Select(feature => feature with
+    ModuleSyntax Module(ModuleSyntax module)
     {
-        Features = Features(feature.Features),
-        Slices = [.. feature.Slices.Select(Slice)]
-    })];
+        var scope = new DeclarationScope([module.Name]);
+        return module with
+        {
+            Screens = Screens(module.Screens, scope),
+            Features = [.. module.Features.Select(feature => Feature(feature, scope))]
+        };
+    }
+
+    FeatureSyntax Feature(FeatureSyntax feature, DeclarationScope parent)
+    {
+        var scope = new DeclarationScope([.. parent.Segments, feature.Name]);
+        return feature with
+        {
+            Screens = Screens(feature.Screens, scope),
+            Features = [.. feature.Features.Select(child => Feature(child, scope))],
+            Slices = [.. feature.Slices.Select(Slice)]
+        };
+    }
 
     SliceSyntax Slice(SliceSyntax slice)
     {
         var scope = _declarations.Slices.Single(entry => ReferenceEquals(entry.Slice, slice)).Scope;
-        return slice with
-        {
-            Screens = [.. slice.Screens.Select(screen => screen with
-            {
-                Directives = Container(screen.Directives, ActionSubjectVisibility.None, scope),
-                Contributions = [.. screen.Contributions.Select(contribution => contribution with { Directives = Container(contribution.Directives, ActionSubjectVisibility.None, scope) })]
-            })]
-        };
+        return slice with { Screens = Screens(slice.Screens, scope) };
     }
+
+    ScreenSyntax[] Screens(IEnumerable<ScreenSyntax> screens, DeclarationScope scope) => [.. screens.Select(screen => screen with
+    {
+        Directives = Container(screen.Directives, ActionSubjectVisibility.None, scope),
+        Contributions = [.. screen.Contributions.Select(contribution => contribution with { Directives = Container(contribution.Directives, ActionSubjectVisibility.None, scope) })]
+    })];
 
     ScreenDirectiveSyntax[] Container(IEnumerable<ScreenDirectiveSyntax> directives, ActionSubjectVisibility inherited, DeclarationScope scope)
     {
@@ -90,14 +105,14 @@ internal sealed partial class ActionSubjectResolver(ApplicationSyntax applicatio
         return resolved;
     }
 
-    bool HasSubject(IReadOnlyList<ScreenDataSyntax> subjects, SourceLocation location, bool guarded)
+    bool HasSubject(IReadOnlyList<ActionSubjectData> subjects, SourceLocation location, bool guarded)
     {
         if (subjects.Count == 1) return true;
         _diagnostics.Add(new(DiagnosticSeverity.Warning, DiagnosticCodes.UnresolvedActionSubject, UnresolvedActionSubjectMessage.For(subjects, guarded), location));
         return false;
     }
 
-    ScreenGuardedActionSyntax GuardedAction(ScreenGuardedActionSyntax action, IReadOnlyList<ScreenDataSyntax> subjects, DeclarationScope scope)
+    ScreenGuardedActionSyntax GuardedAction(ScreenGuardedActionSyntax action, IReadOnlyList<ActionSubjectData> subjects, DeclarationScope scope)
     {
         if (!HasSubject(subjects, action.Location, true)) return action;
         if (action.Subject == ScreenActionSubjectKind.Screen && subjects[0].Type.IsCollection)

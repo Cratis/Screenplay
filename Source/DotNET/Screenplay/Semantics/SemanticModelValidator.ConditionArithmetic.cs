@@ -24,7 +24,7 @@ internal static partial class SemanticModelValidator
             var left = comparison.Left;
             var terms = left.Arithmetic;
             if (!allowed || !_semanticVersion.IsAtLeast(SemanticVersion.V70) || terms.IsDefault || terms.Length is < 2 or > 128 ||
-                left.Property.IsSet || left.Value is not null || left.Read is not null || left.Clock is not null || left.DateOf || left.CallerId || left.Member is not null)
+                left.Property.IsSet || left.Value is not null || left.Read is not null || left.Clock is not null || left.DateOf || left.CallerId || left.CallerUserName || left.Member is not null)
             {
                 throw new InvalidSemanticContract("Condition arithmetic requires ESM v70 and two to 128 terms on the left of a command comparison.");
             }
@@ -49,7 +49,7 @@ internal static partial class SemanticModelValidator
 
         SemanticPrimitiveType NumericConditionOperandType(SemanticConditionOperand operand, Dictionary<SemanticId, SemanticProperty> properties, bool allowReads)
         {
-            if (operand?.Arithmetic.IsDefault != true || operand.Clock is not null || operand.DateOf || operand.CallerId || (!allowReads && operand.Read is not null))
+            if (operand?.Arithmetic.IsDefault != true || operand.Clock is not null || operand.DateOf || operand.CallerId || operand.CallerUserName || (!allowReads && operand.Read is not null))
                 throw new InvalidSemanticContract("Condition arithmetic takes only numeric operands; reads are allowed only in require.");
             var type = ConditionOperandType(operand, properties);
             var primitive = UnderlyingPrimitive(type);

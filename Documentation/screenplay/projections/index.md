@@ -90,7 +90,7 @@ A slice is one behavior, and a behavior often needs more than one read model. Th
 
 ```screenplay
 slice StateView CustomerPortalReport
-  query GetPortalReport => PortalReportReadModel
+  query GetPortalReport => PortalReportReadModel optional
     by customerId CustomerId
 
   projection PortalReport => PortalReportReadModel

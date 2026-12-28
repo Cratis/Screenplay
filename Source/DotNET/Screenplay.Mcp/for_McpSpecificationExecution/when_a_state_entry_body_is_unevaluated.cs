@@ -26,7 +26,8 @@ public class when_a_state_entry_body_is_unevaluated : for_McpConnection.given.a_
         var entry = items.Single(item => item.GetProperty("address").GetString()!.EndsWith(".PackingEntersPacked", StringComparison.Ordinal));
         var repeated = items.Single(item => item.GetProperty("address").GetString()!.EndsWith(".RepeatedPackingDoesNotReenter", StringComparison.Ordinal));
         entry.GetProperty("outcome").GetString().ShouldEqual("passed");
-        entry.GetProperty("unevaluated").GetArrayLength().ShouldEqual(1);
+        // The first event activates the machine in Waiting and then moves it to Packed; both states have a body.
+        entry.GetProperty("unevaluated").GetArrayLength().ShouldEqual(2);
         repeated.TryGetProperty("unevaluated", out _).ShouldBeFalse();
     }
 }

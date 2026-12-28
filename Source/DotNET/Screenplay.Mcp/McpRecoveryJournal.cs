@@ -12,8 +12,8 @@ internal sealed partial class McpRecoveryJournal
     internal const string FileName = ModelRootMetadata.PendingOperationFileName;
     readonly McpRoot _root;
     readonly McpManagedFiles _files;
-    readonly byte[] _bytes;
     readonly Action<string>? _syncDirectory;
+    byte[] _bytes;
 
     McpRecoveryJournal(McpRoot root, McpRecoveryRecord record, byte[] bytes, IMcpProposal? known = null, Action<string>? syncDirectory = null)
     {
@@ -70,7 +70,7 @@ internal sealed partial class McpRecoveryJournal
         })];
     }
 
-    internal McpRecoveryRecord Record { get; }
+    internal McpRecoveryRecord Record { get; private set; }
     internal ScreenplayWorkspace Before { get; }
     internal ScreenplayWorkspace After { get; }
     internal McpDiskChange[] Changes { get; }
@@ -119,10 +119,7 @@ internal sealed partial class McpRecoveryJournal
             NotesRecord(proposal, files),
             ReleaseBaselineRecord(proposal, files));
         var bytes = JsonSerializer.SerializeToUtf8Bytes(record);
-        if (bytes.Length > McpManagedFiles.MaximumJournalBytes)
-        {
-            throw new McpFailure("Recovery journal exceeds the bounded 64 MiB operation envelope; choose a smaller workspace.");
-        }
+        CheckSize(bytes);
 
         var journal = new McpRecoveryJournal(root, record, bytes, proposal, syncDirectory);
         files.Verify(McpState.FileName, state.Before);
@@ -181,16 +178,32 @@ internal sealed partial class McpRecoveryJournal
         VerifyReleaseBaselineAccess();
     }
 
+    internal IEnumerable<PortablePlayPath> OwnedDocumentPaths() => Before.Documents.Concat(After.Documents).Select(document => document.Path).Distinct();
+
+    // The restored root must match the original snapshot for the documents this operation owns; unrelated .play files are not its to judge.
+    internal void VerifyRestoredDocuments()
+    {
+        var current = ExistingOwnedDocumentPaths();
+        if (!current.SetEquals(Before.Documents.Select(document => document.Path.Value)) || Before.Documents.Any(document =>
+            !McpManagedFiles.Equal(McpManagedFiles.ReadPath(_root.PathFor(document.Path), McpRoot.MaximumFileBytes), [.. document.Bytes])))
+        {
+            throw new McpFailure("DiskDrift: the owned .play files or their exact bytes differ from the original workspace. Reopen before proposing changes.") { FailureKind = "DiskDrift" };
+        }
+    }
+
     internal void Complete(bool applied)
     {
         VerifyMarker();
         VerifyNotes(applied);
         VerifyReleaseBaseline(applied);
-        _root.Verify(applied ? After : Before);
+        VerifyDocuments(applied);
         _files.Verify(McpState.FileName, applied ? Record.AfterState : Record.BeforeState);
         if (!applied)
         {
             VerifyOriginalAccess();
+
+            // A restart after cleanup must not misread an uninstalled but discarded stage as an install.
+            if (Record.StagesReady) SetStagesReady(false);
         }
 
         foreach (var change in Changes)
@@ -205,7 +218,7 @@ internal sealed partial class McpRecoveryJournal
         CleanupReleaseBaseline();
         VerifyNotes(applied);
         VerifyReleaseBaseline(applied);
-        _root.Verify(applied ? After : Before);
+        VerifyDocuments(applied);
         _files.Verify(McpState.FileName, applied ? Record.AfterState : Record.BeforeState);
         if (!applied)
         {
@@ -213,8 +226,20 @@ internal sealed partial class McpRecoveryJournal
         }
 
         var marker = _files.PathFor(FileName);
-        SyncCompletedDirectories(marker);
+        SyncChangedDirectories(marker);
         VerifyMarker();
         File.Delete(marker);
+    }
+
+    void VerifyDocuments(bool applied)
+    {
+        if (applied)
+        {
+            _root.Verify(After);
+        }
+        else
+        {
+            VerifyRestoredDocuments();
+        }
     }
 }

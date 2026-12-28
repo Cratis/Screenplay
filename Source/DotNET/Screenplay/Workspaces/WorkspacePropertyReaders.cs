@@ -75,6 +75,10 @@ sealed class WorkspacePropertyReaders(
     {
         switch (occurrence.Node)
         {
+            case QueryComputedFieldSyntax computed:
+                if (computed.From == link.Reference.Name) apply(new(occurrence.Handle, "from", newName!));
+                if (computed.To == link.Reference.Name) apply(new(occurrence.Handle, "to", newName!));
+                return true;
             case CaptureWhenSyntax capture:
                 RewriteNames(new(occurrence.Handle, "properties", capture.Properties, link.Reference.Name));
                 return true;

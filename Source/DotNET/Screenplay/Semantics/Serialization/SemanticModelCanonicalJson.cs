@@ -21,7 +21,8 @@ public static partial class SemanticModelCanonicalJson
         [SemanticPrimitiveType.DecimalNumber] = "decimal",
         [SemanticPrimitiveType.Boolean] = "boolean",
         [SemanticPrimitiveType.Date] = "date",
-        [SemanticPrimitiveType.DateTime] = "dateTime"
+        [SemanticPrimitiveType.DateTime] = "dateTime",
+        [SemanticPrimitiveType.Time] = "time"
     }.ToFrozenDictionary();
 
     static readonly FrozenDictionary<SemanticExpressionKind, string> _expressionKindNames = new Dictionary<SemanticExpressionKind, string>
@@ -74,6 +75,11 @@ public static partial class SemanticModelCanonicalJson
 
     internal static byte[] Serialize(ExecutableSemanticModel model)
     {
+        if (!model.SemanticVersion.IsAtLeast(EsmSchemaV89Support.Semantic) && EsmSchemaV89Support.UsesStreamIdPrefixes(model.Application))
+        {
+            throw new InvalidSemanticContract("A stream id prefix requires ESM v89.");
+        }
+
         SemanticModelValidator.Validate(model.Application, model.SemanticVersion);
         var expected = SemanticRevision.Compute(SerializeWithoutRevision(model.LanguageVersion, model.SemanticVersion, model.Application));
         if (model.Revision != expected)
@@ -135,6 +141,12 @@ public static partial class SemanticModelCanonicalJson
             throw new InvalidSemanticContract("Query tones require ESM v63 or later.");
         if (!semanticVersion.IsAtLeast(SemanticVersion.V62) && SemanticClockUsage.UsesMappings(application))
             throw new InvalidSemanticContract("Clock mappings require ESM v62 or later.");
+        if (!semanticVersion.IsAtLeast(EsmSchemaV86Support.Semantic) && EsmSchemaV86Support.UsesTimeOfDay(application))
+            throw new InvalidSemanticContract("The Time primitive requires ESM v86.");
+        if (!semanticVersion.IsAtLeast(EsmSchemaV87Support.Semantic) && SemanticModelValidator.UsesCallerUserName(application))
+            throw new InvalidSemanticContract("A policy state condition that compares with the caller's user name requires ESM v87.");
+        if (!semanticVersion.IsAtLeast(EsmSchemaV88Support.Semantic) && SemanticModelValidator.UsesPresenceTests(application))
+            throw new InvalidSemanticContract("A production condition that tests whether an optional command property was supplied requires ESM v88.");
         try
         {
             var buffer = new ArrayBufferWriter<byte>();

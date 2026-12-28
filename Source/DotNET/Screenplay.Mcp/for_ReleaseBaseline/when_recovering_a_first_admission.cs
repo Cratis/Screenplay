@@ -15,6 +15,8 @@ public class when_recovering_a_first_admission : for_McpDurableState.given.a_dur
         var after = ReleaseBaselineStore.Serialize(document);
         _journal = McpRecoveryJournal.Prepare(Root, new McpReleaseBaselineProposal(Original, null, after), new(OriginalState, OriginalState));
         McpManagedFiles.WritePrivate(_journal.ReleaseBaselineStage, after);
+        McpManagedFiles.WritePrivate(_journal.StateStage, _journal.Record.AfterState);
+        _journal.SetStagesReady(true);
         File.Move(_journal.ReleaseBaselineStage, Files.PathFor(ReleaseBaselineStore.FileName));
     }
 

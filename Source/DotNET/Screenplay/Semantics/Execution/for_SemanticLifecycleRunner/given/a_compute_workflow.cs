@@ -22,9 +22,11 @@ public class a_compute_workflow : a_join_workflow
 
     protected void Run(string expectations) => Run(expectations, Provider);
 
-    protected void Run(string expectations, ISemanticBodyExecutionProvider provider)
+    protected void Run(string expectations, ISemanticBodyExecutionProvider provider) => Run(Nodes, expectations, provider);
+
+    protected void Run(string nodes, string expectations, ISemanticBodyExecutionProvider provider)
     {
-        BindWorkflow(Nodes, expectations);
+        BindWorkflow(nodes, expectations);
         var bodies = Requirements.Select(requirement => new SemanticImplementationBody(requirement, Body));
         Results = SemanticLifecycleRunner.RunAll(Model, new SemanticEvaluator(provider, bodies), TestContext.Current.CancellationToken);
     }

@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { validateInteractionReferences } from './Parsing/InteractionReferenceValidator';
+import { validateInteractionReferences, validateScreenCommandReferences } from './Parsing/InteractionReferenceValidator';
 import { RegisteredTriggerShapes, validateReactionTriggers } from './Parsing/ReactionTriggerValidator';
 import { validateRedundantImports } from './Parsing/ReferenceNames';
 import { validateStorylines } from './Parsing/StorylineValidator';
@@ -22,11 +22,16 @@ import { validateScreenDataFilters } from './Parsing/ScreenDataFilters';
 import { scopedScreens } from './Parsing/ScopedScreens';
 import { validateScreenAdoptions } from './Parsing/ScreenAdoptionValidator';
 import { validateScreenDialogTargets } from './Parsing/ScreenDialogTargetValidator';
+import { ScreenTargetKeys } from './Parsing/ScreenTargetKeys';
+import { ReadModelKeyShapes } from './Parsing/ReadModelKeyShapes';
+import { validateNavigationTargets } from './Parsing/NavigationTargetValidator';
+import { validateScreenBindings } from './Parsing/ScreenBindingValidator';
+import { validateScreenLookups } from './Parsing/ScreenLookupValidator';
 import { validateScreenTitleBindings } from './Parsing/ScreenTitleBinding';
 import { validateTemplateCategories } from './Parsing/TemplateCategoryValidator';
 import { validateIdentity } from './Parsing/IdentityValidator';
 import { validateProvides } from './Parsing/ProvideValidator';
-import { validateAvailability, validateAvailabilityInvocations } from './Parsing/AvailabilityValidator';
+import { validateAvailability, validateAvailabilityInvocations, validatePerformedQueryAvailability } from './Parsing/AvailabilityValidator';
 import { validateDesignSystem } from './Parsing/DesignSystemValidator';
 import { validateApplicationHandlers } from './Parsing/CommandHandlerValidator';
 import { recordStructuralInteractions } from './Parsing/StructuralInteractionSites';
@@ -70,6 +75,7 @@ import { validateReadModelMemberTypes } from './Parsing/ReadModelMemberTypeValid
 import { validateReactionRefusals } from './Parsing/ReactionRefusalValidator';
 import { validateSpecificationRedelivery } from './Parsing/SpecificationRedeliveryValidator';
 import { validateGuardedActions } from './Parsing/GuardedActionValidator';
+import { validateSpecificationQueryActions } from './Parsing/SpecificationQueryValidator';
 import { validatePersonaCallers } from './Parsing/PersonaCallerValidator';
 import { validatePurposes } from './Parsing/PurposeValidator';
 import { parseApplication } from './Parsing/ScreenplayParser';
@@ -93,6 +99,7 @@ import { firstWord } from './Parsing/LineText';
 import { SourceLine, locationOf } from './Parsing/SourceLine';
 import { DiagnosticCodes } from './Diagnostics/DiagnosticCodes';
 import { timelineOrderDiagnostics } from './Files/TimelineOrder';
+import { validateConceptBases } from './Parsing/ConceptBaseValidator';
 
 // What compiling produced: the syntax tree, and the diagnostics found on the way. A tree is always
 // produced, so a document with errors still shows everything that could be read.
@@ -137,6 +144,7 @@ export function parseForAuthoring(source: string, path?: string, placement: Play
 }
 
 function validateApplicationContracts(value: ApplicationSyntax, context: ParserContext, registeredTriggers?: RegisteredTriggerShapes): ApplicationSyntax {
+    validateConceptBases(value, context);
     validateApplicationHandlers(value, context);
     validateIdentity(value, context);
     validateOutletPresentation(value, context);
@@ -167,6 +175,7 @@ function validateApplicationContracts(value: ApplicationSyntax, context: ParserC
     const effective = expandSpecificationExamples(value);
     const productions = new AuthoringProductionResolver(effective);
     const declarations = new RefusalDeclarations(effective, productions);
+    validatePerformedQueryAvailability(declarations.slices, context);
     validateStorylines(value, declarations.slices, context);
     const shapes = projectionShapes(effective, declarations.slices);
     validateReadModelDeclarations(declarations.slices, context);
@@ -192,13 +201,19 @@ function validateApplicationContracts(value: ApplicationSyntax, context: ParserC
     validateGraphs(value, context);
     validateSinks(value, context);
     validateSpecificationConsistency(declarations, shapes, context, true);
+    validateSpecificationQueryActions(declarations, context);
     validateReactionRefusals(value, context);
     validateSpecificationRedelivery(value, context);
     const screens = scopedScreens(value, declarations.slices);
+    validateScreenCommandReferences(screens, declarations.slices, context);
     validateScreenAdoptions(declarations, screens, context);
     validateGuardedActions(value, context);
     validateInteractionReferences(value, declarations.slices, context);
-    validateScreenDialogTargets(value, declarations, screens, context);
+    const targetKeys = new ScreenTargetKeys(declarations, screens);
+    validateScreenDialogTargets(value, targetKeys, screens, context);
+    validateNavigationTargets(value, targetKeys, new ReadModelKeyShapes(declarations, shapes), context);
+    validateScreenBindings(declarations, shapes, targetKeys, context);
+    validateScreenLookups(value, { screens, shapes, targets: targetKeys }, context);
     validatePersonaCallers(value, context);
     validateAgents(value, context, true);
     validatePlatform(value, context, true);

@@ -101,7 +101,7 @@ export const DiagnosticCodes = {
     InvalidMatchPattern: 'PLAY0367',
     PatternOutsidePortableMatchDialect: 'PLAY0699',
     AmbiguousMatchPattern: 'PLAY0803',
-    ContextSourcedPerformedQueryArgument: 'PLAY0810', // C# only
+    ContextSourcedPerformedQueryArgument: 'PLAY0810', // $context checks are C# only
     DeprecatedStudioTextRulePattern: 'PLAY0787',
     InvalidIdentityDeclaration: 'PLAY0633',
     DuplicateIdentity: 'PLAY0634',
@@ -967,4 +967,17 @@ export const DiagnosticCodes = {
     InvalidPlatformDeclaration: 'PLAY1260',
     PlatformRequiresPersonalAgentTokens: 'PLAY1261',
     UnsupportedPlatformPreset: 'PLAY1262',
+    PerformedQueryAvailabilityNotSupported: 'PLAY1263',
+    InvalidIncludeUnmatchedJoins: 'PLAY1264',
+    NavigationParameterMissesScreenKey: 'PLAY1265',
+    ScreenSelectionMissingKey: 'PLAY1266',
+    UnknownScreenLookupParameter: 'PLAY1267',
+    InvalidQueryComputedField: 'PLAY1268',
+    InvalidStreamIdPrefix: 'PLAY1269',
+    InvalidScenarioDeclaration: 'PLAY1270',
+    DuplicateScenarioName: 'PLAY1271',
+    ScenarioNeedsStep: 'PLAY1272',
+    ScenarioStepNeedsOneAction: 'PLAY1273',
+    WorkflowStartWithoutTrigger: 'PLAY1275',
+    DialogTemplateParameterNotExported: 'PLAY1276',
 } as const;

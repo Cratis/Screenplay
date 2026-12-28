@@ -42,7 +42,7 @@ internal static partial class SemanticModelValidator
     private sealed partial class ValidationContext
     {
         static bool IsMatchOperand(SemanticConditionOperand? operand) =>
-            operand is { Property.IsSet: true, Value: null, Read: null, Clock: null, DateOf: false, CallerId: false };
+            operand is { Property.IsSet: true, Value: null, Read: null, Clock: null, DateOf: false, CallerId: false, CallerUserName: false };
 
         void ValidateQueryFilters(SemanticKeyedQuery query, SemanticReadModel readModel)
         {

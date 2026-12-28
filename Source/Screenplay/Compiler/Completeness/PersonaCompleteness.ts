@@ -162,7 +162,11 @@ function expandExponent(text: string): string {
 // A buildable alternative can contain non-buildable claim branches inside a nested or.
 // Negations are refused before any alternative is chosen, so the not form is kept only for completeness.
 function conditionText(condition: PolicyConditionSyntax): string {
-    if (condition.kind !== 'LogicalPolicyConditionSyntax') return condition.kind === 'NotPolicyConditionSyntax' ? `not ${conditionText(condition.operand)}` : atomText(condition);
+    if (condition.kind === 'NotPolicyConditionSyntax') {
+        const operand = conditionText(condition.operand);
+        return condition.operand.kind === 'LogicalPolicyConditionSyntax' ? `not (${operand})` : `not ${operand}`;
+    }
+    if (condition.kind !== 'LogicalPolicyConditionSyntax') return atomText(condition);
     const left = conditionText(condition.left);
     const right = conditionText(condition.right);
     const parenthesizeLeft = condition.left.kind === 'LogicalPolicyConditionSyntax' && condition.left.operator !== condition.operator;

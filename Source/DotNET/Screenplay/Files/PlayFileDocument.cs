@@ -86,6 +86,7 @@ internal static class PlayFileDocument
         Examples = [],
         Features = [],
         Slices = [],
+        Scenarios = [],
         Screens = [],
         Contributions = [],
         DependsOn = [],

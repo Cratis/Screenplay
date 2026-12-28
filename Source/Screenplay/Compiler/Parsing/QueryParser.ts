@@ -1,15 +1,17 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { diagnosticText } from '../Diagnostics/DiagnosticArgument';
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import { AuthorizeSyntax } from '../Syntax/Authorization';
 import { AvailableSyntax } from '../Syntax/Availability';
 import { CommandCalendarSyntax } from '../Syntax/Calendar';
 import { parseCalendarDeclaration, queryCalendarKeyword } from './CalendarDeclarationParser';
 import { addAvailabilityGate, isAvailabilityGate } from './AvailabilityParser';
-import { NarrowSyntax, QueryParameterSyntax, QueryRowFilterSyntax, QuerySyntax } from '../Syntax/Queries';
+import { NarrowSyntax, QueryComputedFieldSyntax, QueryParameterSyntax, QueryRowFilterSyntax, QuerySyntax } from '../Syntax/Queries';
 import { isRowPredicate, parseQueryRowFilter } from './QueryRowFilters';
 import type { QueryToneSyntax } from '../Syntax/QueryTones';
+import { parseQueryComputedField } from './QueryComputedFieldParser';
 import { parseQueryTone, rejectDuplicateQueryTone } from './QueryToneParser';
 import { pattern } from '../Text/patterns';
 import { combineAuthorize, parseAuthorize } from './AuthorizeParser';
@@ -59,6 +61,7 @@ export function parseQuery(context: ParserContext, line: SourceLine): QuerySynta
     let scope: string | null = null;
     let narrow: NarrowSyntax | undefined;
     let tone: QueryToneSyntax | undefined;
+    const computedFields: QueryComputedFieldSyntax[] = [];
     let sawTone = false;
     let calendar: CommandCalendarSyntax | null = null;
     let sawCalendar = false;
@@ -107,6 +110,9 @@ export function parseQuery(context: ParserContext, line: SourceLine): QuerySynta
             }
             sawCalendar = true;
             context.skipBlock(child.indent);
+        } else if (keyword === 'compute') {
+            const field = parseQueryComputedField(context, child);
+            if (field !== undefined) computedFields.push(field);
         } else if (keyword === 'tone') {
             if (sawTone) rejectDuplicateQueryTone(context, child);
             else tone = parseQueryTone(context, child);
@@ -164,10 +170,25 @@ export function parseQuery(context: ParserContext, line: SourceLine): QuerySynta
         ...(available.length > 0 ? { available } : {}),
         ...(narrow === undefined ? {} : { narrow }),
         ...(tone === undefined ? {} : { tones: [tone] }),
+        ...(computedFields.length === 0 ? {} : { computedFields }),
         location: locationOf(line),
     };
-    if (performed) performedQueries.add(query);
+    if (performed) {
+        performedQueries.add(query);
+        validatePerformedQueryArguments(context, query);
+    }
     return query;
+}
+
+function validatePerformedQueryArguments(context: ParserContext, query: QuerySyntax): void {
+    const keys = query.by === null ? query.byParts ?? [] : [query.by];
+    for (const parameter of [...keys, ...query.filters]) {
+        // The legacy $context check remains in the native binder.
+        if (parameter.source?.kind !== 'IdentityExpressionSyntax') continue;
+        context.error(DiagnosticCodes.ContextSourcedPerformedQueryArgument,
+            `Query '${query.name}' argument '${parameter.name}' is sourced from context, which is not supported for performer queries; use a caller-supplied argument instead.`,
+            parameter.location, { ...diagnosticText('query', query.name), ...diagnosticText('argument', parameter.name) });
+    }
 }
 
 export const parseQueryParameter = (context: ParserContext, line: SourceLine, keyword: string): QueryParameterSyntax | undefined => parseParameter(context, line, keyword);

@@ -1,0 +1,584 @@
+{
+  "kind": "ApplicationSyntax",
+  "concepts": [],
+  "domain": {
+    "kind": "DomainSyntax",
+    "name": "Fulfillment"
+  },
+  "eventSources": [],
+  "fileImports": [],
+  "imports": [],
+  "modules": [
+    {
+      "kind": "ModuleSyntax",
+      "authorize": null,
+      "description": null,
+      "features": [
+        {
+          "kind": "FeatureSyntax",
+          "authorize": null,
+          "description": null,
+          "features": [],
+          "fileImports": [],
+          "isPlacement": false,
+          "name": "Delivery",
+          "scenarios": [
+            {
+              "kind": "ScenarioSyntax",
+              "description": "An order is placed, paid and dispatched.",
+              "given": {
+                "kind": "SpecificationSyntax",
+                "given": [],
+                "givenCaptures": [],
+                "givenClock": null,
+                "givenOperationFailures": [],
+                "givenReadModels": [],
+                "name": "OrderToDelivery",
+                "thenCompensated": [],
+                "thenDenied": null,
+                "thenErrors": [],
+                "thenEvents": [],
+                "thenEventsInAnyOrder": false,
+                "thenNoResult": null,
+                "thenOperations": [],
+                "thenReadModels": [],
+                "thenResults": [],
+                "thenReturns": null,
+                "when": null,
+                "whenAppended": null,
+                "whenCapture": null,
+                "whenClock": null,
+                "whenQuery": null,
+                "whenTrigger": null
+              },
+              "name": "OrderToDelivery",
+              "steps": [
+                {
+                  "kind": "ScenarioStepSyntax",
+                  "body": {
+                    "kind": "SpecificationSyntax",
+                    "given": [],
+                    "givenCaptures": [],
+                    "givenClock": null,
+                    "givenOperationFailures": [],
+                    "givenReadModels": [],
+                    "name": "PlacingTheOrder",
+                    "thenCompensated": [],
+                    "thenDenied": null,
+                    "thenErrors": [],
+                    "thenEvents": [
+                      {
+                        "kind": "SpecificationEventSyntax",
+                        "eventType": "OrderPlaced",
+                        "for": null,
+                        "values": [
+                          {
+                            "kind": "PropertyMappingSyntax",
+                            "property": "product",
+                            "source": {
+                              "kind": "LiteralExpressionSyntax",
+                              "value": "Lamp"
+                            }
+                          }
+                        ]
+                      }
+                    ],
+                    "thenEventsInAnyOrder": false,
+                    "thenNoResult": null,
+                    "thenOperations": [],
+                    "thenReadModels": [],
+                    "thenResults": [],
+                    "thenReturns": null,
+                    "when": {
+                      "kind": "SpecificationCommandSyntax",
+                      "commandType": "PlaceOrder",
+                      "for": null,
+                      "generatedValues": [],
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "orderId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "order-1"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "product",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "Lamp"
+                          }
+                        }
+                      ]
+                    },
+                    "whenAppended": null,
+                    "whenCapture": null,
+                    "whenClock": null,
+                    "whenQuery": null,
+                    "whenTrigger": null
+                  },
+                  "name": "PlacingTheOrder"
+                },
+                {
+                  "kind": "ScenarioStepSyntax",
+                  "body": {
+                    "kind": "SpecificationSyntax",
+                    "given": [],
+                    "givenCaptures": [],
+                    "givenClock": null,
+                    "givenOperationFailures": [],
+                    "givenReadModels": [],
+                    "name": "PayingForIt",
+                    "thenCompensated": [],
+                    "thenDenied": null,
+                    "thenErrors": [],
+                    "thenEvents": [
+                      {
+                        "kind": "SpecificationEventSyntax",
+                        "eventType": "OrderPaid",
+                        "for": null,
+                        "values": [
+                          {
+                            "kind": "PropertyMappingSyntax",
+                            "property": "amount",
+                            "source": {
+                              "kind": "LiteralExpressionSyntax",
+                              "value": 250
+                            }
+                          }
+                        ]
+                      }
+                    ],
+                    "thenEventsInAnyOrder": false,
+                    "thenNoResult": null,
+                    "thenOperations": [],
+                    "thenReadModels": [],
+                    "thenResults": [],
+                    "thenReturns": null,
+                    "when": {
+                      "kind": "SpecificationCommandSyntax",
+                      "commandType": "PayOrder",
+                      "for": null,
+                      "generatedValues": [],
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "orderId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "order-1"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "amount",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 250
+                          }
+                        }
+                      ]
+                    },
+                    "whenAppended": null,
+                    "whenCapture": null,
+                    "whenClock": null,
+                    "whenQuery": null,
+                    "whenTrigger": null
+                  },
+                  "name": "PayingForIt"
+                },
+                {
+                  "kind": "ScenarioStepSyntax",
+                  "body": {
+                    "kind": "SpecificationSyntax",
+                    "given": [],
+                    "givenCaptures": [],
+                    "givenClock": null,
+                    "givenOperationFailures": [],
+                    "givenReadModels": [],
+                    "name": "DispatchingIt",
+                    "thenCompensated": [],
+                    "thenDenied": null,
+                    "thenErrors": [],
+                    "thenEvents": [
+                      {
+                        "kind": "SpecificationEventSyntax",
+                        "eventType": "OrderDispatched",
+                        "for": null,
+                        "values": [
+                          {
+                            "kind": "PropertyMappingSyntax",
+                            "property": "carrier",
+                            "source": {
+                              "kind": "LiteralExpressionSyntax",
+                              "value": "Bring"
+                            }
+                          }
+                        ]
+                      }
+                    ],
+                    "thenEventsInAnyOrder": false,
+                    "thenNoResult": null,
+                    "thenOperations": [],
+                    "thenReadModels": [],
+                    "thenResults": [],
+                    "thenReturns": null,
+                    "when": {
+                      "kind": "SpecificationCommandSyntax",
+                      "commandType": "DispatchOrder",
+                      "for": null,
+                      "generatedValues": [],
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "orderId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "order-1"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "carrier",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "Bring"
+                          }
+                        }
+                      ]
+                    },
+                    "whenAppended": null,
+                    "whenCapture": null,
+                    "whenClock": null,
+                    "whenQuery": null,
+                    "whenTrigger": null
+                  },
+                  "name": "DispatchingIt"
+                }
+              ]
+            }
+          ],
+          "slices": [
+            {
+              "kind": "SliceSyntax",
+              "captures": [],
+              "commands": [
+                {
+                  "kind": "CommandSyntax",
+                  "authorize": null,
+                  "description": null,
+                  "handler": null,
+                  "name": "PlaceOrder",
+                  "produces": [
+                    {
+                      "kind": "ProducesSyntax",
+                      "event": "OrderPlaced",
+                      "for": {
+                        "kind": "PathExpressionSyntax",
+                        "path": "orderId"
+                      },
+                      "inlineEvent": null,
+                      "inlineOperation": null,
+                      "mappings": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "product",
+                          "source": {
+                            "kind": "PathExpressionSyntax",
+                            "path": "product"
+                          }
+                        }
+                      ],
+                      "tags": []
+                    }
+                  ],
+                  "properties": [
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": true,
+                      "name": "orderId",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "String"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "product",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "String"
+                      }
+                    }
+                  ],
+                  "response": null,
+                  "stream": null,
+                  "streamCandidates": [],
+                  "validations": []
+                }
+              ],
+              "constraints": [],
+              "description": null,
+              "events": [
+                {
+                  "kind": "EventSyntax",
+                  "description": null,
+                  "documentation": null,
+                  "generation": 1,
+                  "hasGenerationMarker": false,
+                  "id": null,
+                  "name": "OrderPlaced",
+                  "properties": [
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "product",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "String"
+                      }
+                    }
+                  ],
+                  "tags": []
+                }
+              ],
+              "name": "Place",
+              "operations": [],
+              "projections": [],
+              "queries": [],
+              "reactions": [],
+              "readModels": [],
+              "screens": [],
+              "specifications": [],
+              "type": "StateChange"
+            },
+            {
+              "kind": "SliceSyntax",
+              "captures": [],
+              "commands": [
+                {
+                  "kind": "CommandSyntax",
+                  "authorize": null,
+                  "description": null,
+                  "handler": null,
+                  "name": "PayOrder",
+                  "produces": [
+                    {
+                      "kind": "ProducesSyntax",
+                      "event": "OrderPaid",
+                      "for": {
+                        "kind": "PathExpressionSyntax",
+                        "path": "orderId"
+                      },
+                      "inlineEvent": null,
+                      "inlineOperation": null,
+                      "mappings": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "amount",
+                          "source": {
+                            "kind": "PathExpressionSyntax",
+                            "path": "amount"
+                          }
+                        }
+                      ],
+                      "tags": []
+                    }
+                  ],
+                  "properties": [
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": true,
+                      "name": "orderId",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "String"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "amount",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Decimal"
+                      }
+                    }
+                  ],
+                  "response": null,
+                  "stream": null,
+                  "streamCandidates": [],
+                  "validations": []
+                }
+              ],
+              "constraints": [],
+              "description": null,
+              "events": [
+                {
+                  "kind": "EventSyntax",
+                  "description": null,
+                  "documentation": null,
+                  "generation": 1,
+                  "hasGenerationMarker": false,
+                  "id": null,
+                  "name": "OrderPaid",
+                  "properties": [
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "amount",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Decimal"
+                      }
+                    }
+                  ],
+                  "tags": []
+                }
+              ],
+              "name": "Pay",
+              "operations": [],
+              "projections": [],
+              "queries": [],
+              "reactions": [],
+              "readModels": [],
+              "screens": [],
+              "specifications": [],
+              "type": "StateChange"
+            },
+            {
+              "kind": "SliceSyntax",
+              "captures": [],
+              "commands": [
+                {
+                  "kind": "CommandSyntax",
+                  "authorize": null,
+                  "description": null,
+                  "handler": null,
+                  "name": "DispatchOrder",
+                  "produces": [
+                    {
+                      "kind": "ProducesSyntax",
+                      "event": "OrderDispatched",
+                      "for": {
+                        "kind": "PathExpressionSyntax",
+                        "path": "orderId"
+                      },
+                      "inlineEvent": null,
+                      "inlineOperation": null,
+                      "mappings": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "carrier",
+                          "source": {
+                            "kind": "PathExpressionSyntax",
+                            "path": "carrier"
+                          }
+                        }
+                      ],
+                      "tags": []
+                    }
+                  ],
+                  "properties": [
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": true,
+                      "name": "orderId",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "String"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "carrier",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "String"
+                      }
+                    }
+                  ],
+                  "response": null,
+                  "stream": null,
+                  "streamCandidates": [],
+                  "validations": []
+                }
+              ],
+              "constraints": [],
+              "description": null,
+              "events": [
+                {
+                  "kind": "EventSyntax",
+                  "description": null,
+                  "documentation": null,
+                  "generation": 1,
+                  "hasGenerationMarker": false,
+                  "id": null,
+                  "name": "OrderDispatched",
+                  "properties": [
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "carrier",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "String"
+                      }
+                    }
+                  ],
+                  "tags": []
+                }
+              ],
+              "name": "Dispatch",
+              "operations": [],
+              "projections": [],
+              "queries": [],
+              "reactions": [],
+              "readModels": [],
+              "screens": [],
+              "specifications": [],
+              "type": "StateChange"
+            }
+          ]
+        }
+      ],
+      "fileImports": [],
+      "isPlacement": false,
+      "name": "Orders"
+    }
+  ],
+  "personas": [],
+  "systems": [],
+  "types": []
+}

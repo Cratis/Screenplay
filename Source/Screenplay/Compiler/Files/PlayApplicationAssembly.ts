@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { validateInteractionReferences } from '../Parsing/InteractionReferenceValidator';
+import { validateInteractionReferences, validateScreenCommandReferences } from '../Parsing/InteractionReferenceValidator';
 import { RegisteredTriggerShapes, validateReactionTriggers } from '../Parsing/ReactionTriggerValidator';
 import { validateRedundantImports } from '../Parsing/ReferenceNames';
 import { validateStorylines } from '../Parsing/StorylineValidator';
@@ -14,6 +14,7 @@ import { projectionShapes } from '../Parsing/ProjectionShapes';
 import { RefusalDeclarations } from '../Parsing/RefusalDeclarations';
 import { AuthoringProductionResolver } from '../Syntax/AuthoringProductionResolver';
 import { validateOutletPresentation } from '../Parsing/OutletPresentationValidator';
+import { validatePerformedQueryAvailability } from '../Parsing/AvailabilityValidator';
 import { validateTemplateCategories } from '../Parsing/TemplateCategoryValidator';
 import { Diagnostic } from '../Diagnostics/Diagnostic';
 import { validateSpecificationCases } from '../Parsing/SpecificationCaseValidator';
@@ -30,6 +31,11 @@ import { validateScreenDataFilters } from '../Parsing/ScreenDataFilters';
 import { scopedScreens } from '../Parsing/ScopedScreens';
 import { validateScreenAdoptions } from '../Parsing/ScreenAdoptionValidator';
 import { validateScreenDialogTargets } from '../Parsing/ScreenDialogTargetValidator';
+import { ScreenTargetKeys } from '../Parsing/ScreenTargetKeys';
+import { ReadModelKeyShapes } from '../Parsing/ReadModelKeyShapes';
+import { validateNavigationTargets } from '../Parsing/NavigationTargetValidator';
+import { validateScreenBindings } from '../Parsing/ScreenBindingValidator';
+import { validateScreenLookups } from '../Parsing/ScreenLookupValidator';
 import { validateScreenTitleBindings } from '../Parsing/ScreenTitleBinding';
 import { LineReader } from '../Parsing/LineReader';
 import { CommandStreamCandidates } from '../Parsing/CommandStreamCandidates';
@@ -48,6 +54,7 @@ import { validateReactionRefusals } from '../Parsing/ReactionRefusalValidator';
 import { validateSpecificationRedelivery } from '../Parsing/SpecificationRedeliveryValidator';
 import { effectiveStructuralInteractions } from '../Parsing/StructuralInteractionSites';
 import { validateGuardedActions } from '../Parsing/GuardedActionValidator';
+import { validateSpecificationQueryActions } from '../Parsing/SpecificationQueryValidator';
 import { validatePersonaCallers } from '../Parsing/PersonaCallerValidator';
 import { validatePurposes } from '../Parsing/PurposeValidator';
 import { splitLines } from '../Parsing/SourceLineSplitter';
@@ -68,6 +75,7 @@ import { recordAuthoredOrder } from './AuthoredOrder';
 import { selectOrderingRoot } from './OrderingRoot';
 import { timelineOrderDiagnostics } from './TimelineOrder';
 import { PlacedDocumentReuse } from './PlacedDocumentReuse';
+import { validateConceptBases } from '../Parsing/ConceptBaseValidator';
 
 // One .play document of a folder: its path relative to the folder, and its text.
 export interface PlayFileSource {
@@ -134,6 +142,7 @@ function parsePlacedDocumentsWithSyntax(documents: readonly PlacedPlayDocument[]
     context.interactionUses.push(...effectiveStructuralInteractions(merged.value).filter(site => 'behavior' in site),
         ...parsed.flatMap(document => document.interactionUses).filter(site => site.ancestors.some(ancestor => ancestor.keyword === 'screen')));
     context.continuationValues.push(...parsed.flatMap(document => document.continuationValues));
+    validateConceptBases(merged.value, context);
     validateUsers(merged.value, context);
     validateOutletPresentation(merged.value, context);
     validateTemplateCategories(merged.value, context);
@@ -142,6 +151,7 @@ function parsePlacedDocumentsWithSyntax(documents: readonly PlacedPlayDocument[]
     const effective = expandSpecificationExamples(merged.value);
     const productions = new AuthoringProductionResolver(effective);
     const declarations = new RefusalDeclarations(effective, productions);
+    validatePerformedQueryAvailability(declarations.slices, context);
     validateStorylines(merged.value, declarations.slices, context);
     const shapes = projectionShapes(effective, declarations.slices);
     validateReadModelDeclarations(declarations.slices, context);
@@ -176,13 +186,19 @@ function parsePlacedDocumentsWithSyntax(documents: readonly PlacedPlayDocument[]
     validateGraphs(merged.value, context);
     validateSinks(merged.value, context);
     validateSpecificationConsistency(declarations, shapes, context, deferImportedExampleTypes);
+    validateSpecificationQueryActions(declarations, context);
     validateReactionRefusals(merged.value, context);
     validateSpecificationRedelivery(merged.value, context);
     const screens = scopedScreens(merged.value, declarations.slices);
+    validateScreenCommandReferences(screens, declarations.slices, context);
     validateScreenAdoptions(declarations, screens, context);
     validateGuardedActions(merged.value, context);
     validateInteractionReferences(merged.value, declarations.slices, context);
-    validateScreenDialogTargets(merged.value, declarations, screens, context);
+    const targetKeys = new ScreenTargetKeys(declarations, screens);
+    validateScreenDialogTargets(merged.value, targetKeys, screens, context);
+    validateNavigationTargets(merged.value, targetKeys, new ReadModelKeyShapes(declarations, shapes), context);
+    validateScreenBindings(declarations, shapes, targetKeys, context);
+    validateScreenLookups(merged.value, { screens, shapes, targets: targetKeys }, context);
     validatePersonaCallers(merged.value, context);
     validatePurposes(merged.value, context);
     const value = validateDependencyDeclarations(merged.value, context);

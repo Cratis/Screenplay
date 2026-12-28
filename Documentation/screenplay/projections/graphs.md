@@ -76,7 +76,7 @@ projection <Name> => graph <Graph>
 
 `node <Label>` names a label the graph declares (`PLAY0867`). Inside it:
 
-- `from <Event> key <expression>` creates the node the expression names, or updates it when it exists, and applies the mappings under it. The expression is any [projection expression](expressions.mdx): an event property, `$eventSourceId`, a template or an `$eventContext` member.
+- `from <Event> key <expression>` creates the node the expression names, or updates it when it exists, and applies the mappings under it. The expression can be an event property, `$eventSourceId`, an `$eventContext` member or a text literal.
 - `every` applies its mappings whenever any `from` of the block handles an event, so properties shared by every event are written once.
 - `remove with <Event> key <expression>` deletes the node. Add `detach` to delete the edges attached to the node with it. A node removal without `detach` while the graph declares edges that attach to the label is a warning (`PLAY0870`): the edges would be left dangling.
 
@@ -88,9 +88,11 @@ projection <Name> => graph <Graph>
 - `remove with <Event> source <expression> target <expression>` deletes that edge. `detach` has no meaning on an edge and is refused (`PLAY0869`).
 - When the edge declares `identified by`, every handler writes `identified by <expression>` after `target`, and the edge is identified by that value as well (`PLAY0871`, `PLAY0873`).
 
+In both `from` and `remove with`, read-model key type rules apply (`PLAY0273`). A node `key` is checked against that node's key type, an edge `source` or `target` against the corresponding endpoint node's key type, and an `identified by` expression against the edge identity property's type.
+
 ## Mappings
 
-A mapping inside `from` or `every` is the [property mapping](property-mapping.md) of a read-model projection: `property = expression`, `$eventContext.<member>`, and the [counters](counters.mdx) `increment`, `decrement`, `count`, `add ... by` and `subtract ... by`. They set or change node and edge properties. A property the node or edge does not declare is `PLAY0868`. As with a read model, properties an event shares with the node or edge by name are mapped automatically, so `name = name` above can be left out.
+A mapping inside `from` or `every` is the [property mapping](property-mapping.md) of a read-model projection: `property = expression`, `$eventContext.<member>`, and the [counters](counters.mdx) `increment`, `decrement`, `count`, `add ... by` and `subtract ... by`. They set or change node and edge properties. A property the node or edge does not declare is `PLAY0868`. As with a read model, properties an event shares with the node or edge by name are mapped automatically, so `name = name` above can be left out. Explicit, `every`, and same-name mappings all follow the same type compatibility rules as read-model mappings (`PLAY0273`). One difference: a read model leaves out a same-name property whose type does not fit, while a graph refuses it. A graph also refuses a same-name mapping from an optional event property to a required graph property. Declare the graph property `optional` if it can be absent, or map it explicitly from a compatible required source. Rename the graph property if the two mean different things.
 
 ## One element per item of a collection
 
@@ -196,6 +198,7 @@ module Organization
 - Not in this version (`PLAY0885`): variable-length paths, `or`, ranges, functions and aggregates. There is no engine-native query text.
 - `return` can also [collect nested rows](#collect-nested-rows) along an edge from the root, with `<property> = collect <root> -TYPE-> <alias>:<Label>`.
 - A specification asserts it with `then query <Name>` after `given graph`, or after events a projection turns into nodes and edges. `given clock "<instant>"` sets `$eventContext.occurred` for those events; without it the reference runner uses a fixed instant.
+- A query that returns one read model can match nothing. The reference runner then returns no row and reports no error, with or without `optional`. Write `optional` so the caller knows the result can be missing.
 
 
 ## Collect nested rows

@@ -82,7 +82,7 @@ public sealed partial class SemanticModelBinder
                 not null => Primitive(concept.Type),
                 _ => type.Primitive
             };
-            var text = primitive is SemanticPrimitiveType.Text or SemanticPrimitiveType.Uuid or SemanticPrimitiveType.Date or SemanticPrimitiveType.DateTime;
+            var text = primitive is SemanticPrimitiveType.Text or SemanticPrimitiveType.Uuid or SemanticPrimitiveType.Date or SemanticPrimitiveType.DateTime or SemanticPrimitiveType.Time;
 
             return text ? null : "is not a string type";
         }

@@ -1095,6 +1095,7 @@ public sealed partial class ScreenplayPrinter :
         AddSeparatedMembers(members, writer, feature.Contributions ?? [], 7, WriteContribution);
         AddMembers(members, feature.Outlets, 8, outlet => WriteOutlet(writer, outlet));
         AddSeparatedMembers(members, writer, feature.Screens, 9, WriteScreen);
+        AddSeparatedMembers(members, writer, feature.Scenarios, 10, WriteScenario);
         WriteMembers(members, feature);
     }
 

@@ -82,6 +82,8 @@ That shape is stable. Nodes will stay records, stay immutable, and keep deriving
 
 Appending a trailing optional parameter instead looks equivalent and is not. It is source compatible and *binary* breaking: the compiler emits a different primary constructor and a different `Deconstruct`, so an assembly built against the previous version calls a member that no longer exists and fails at run time with a missing method - with no error at compile time anywhere. It has shipped once, `Cratis.Arc.Screenplay` built against 1.5.2 breaking against 1.7.0 exactly this way. Package validation now fails the build that would repeat it, so the guarantee is enforced rather than intended.
 
+`AllSyntax.IncludeUnmatchedJoins` is an init-only Boolean and defaults to `false`. Syntax JSON omits it when false, and readers accept a node without it as `false`, so existing documents keep their bytes. It adds no executable semantic model member or version.
+
 Authoring metadata follows this rule: `SpecificationSyntax.Description` and the `Documentation` members on modules, features, slices, commands, read models and reactions are nullable init-only properties. They appear in the syntax transport schema, not in the executable semantic model. Preserve them when rewriting a declaration.
 
 `SpecificationSyntax.GivenCallerPersona` is an additive init-only reference with a name and location, distinct from `GivenCaller`. It is omitted from syntax JSON when absent, preserving untouched documents' bytes. A reader that predates the persona member must reject the new member rather than silently interpret an unauthenticated caller. Effective syntax expands the reference and carries `SpecificationValueOrigin.Persona` with persona and policy provenance; it adds no ESM member or version.
@@ -100,6 +102,8 @@ AST JSON omits an empty collection and accepts older actions without the member 
 `ApplicationSyntax.CommandReadMode` is a nullable init-only `CommandReadMode` enum, with the sole value `Protected`. Application-root `command reads protected` selects it; syntax JSON writes `commandReadMode: "Protected"` only when present. The scalar is visible to `VisitApplication`, not a child node, and duplicates or conflicting/non-root declarations report `PLAY0780`. Folder layout keeps it in the application root; imported commands inherit it. Preserve it during rewrites and source recovery.
 
 ESM v28 admits Uuid `==` and `!=` command conditions without changing AST kinds or adding ESM members or value variants. A literal stays a text constant, typed from the other condition operand only at v28 or later and checked as a canonical Uuid. Older readers and validators reject the shape. This does not change equality in specification expectations, keys or constraints. See [Uuid equality](commands.md#uuid-equality-in-command-conditions).
+
+ESM v88 admits `== null` and `!= null` on a direct optional command property in `produces when` without changing AST kinds or adding ESM members or value variants: the condition is the existing comparison with a `null` value operand. Older readers and validators reject it. No marker records that a mapping relies on the test. Null comparisons in query tones and row filters are unchanged. See [presence tests](commands.md#test-whether-a-property-was-supplied).
 
 ESM v26 admits chronological Date/DateTime command comparisons without changing AST kinds or adding ESM members or value variants. A literal stays a text constant, typed from the other condition operand or validation subject only at v26 or later. Canonical date text is `yyyy-MM-dd`; canonical DateTime text is UTC with seven fractional digits and `Z`. Older readers and validators reject the shape rather than interpreting it as text comparison. This does not change ordinal equality in specification expectations, keys or constraints. See [command date comparisons](commands.md#chronological-command-date-comparisons).
 
@@ -150,6 +154,8 @@ Screenplay 6 lets a screen stand outside a slice (decision [0166](../../decision
 ## Key and routing members
 
 `QuerySyntax.Tones` adds query row status without changing query constructors or deconstruction. An empty collection is omitted from the syntax transport. `QueryToneSyntax` and `QueryToneCaseSyntax` are new kinds; visitors should retain their order.
+
+`QuerySyntax.ComputedFields` adds day differences in the same way: constructors and deconstruction are unchanged, an empty collection is omitted from the syntax transport, and `QueryComputedFieldSyntax` is a new kind whose authored order visitors should retain. A reader that predates the member must reject it rather than drop the field.
 
 `PropertySyntax.IsKey`, `QuerySyntax.ByParts`, `ReadsSyntax.ByParts`, `ReadsSyntax.Message`, `ProducesSyntax.Stream`, `ReactionSyntax.From` and `ReducerSyntax.From` are additive init-only properties. Constructors and Deconstruct signatures stay unchanged. Missing members default to false, empty collections or null. Writers omit those defaults. Preserve authored key-part and mapping order when rewriting nodes.
 
@@ -203,6 +209,14 @@ resolution against the assembled model, never by the parser. `CaptureEventsSourc
 
 `EventStreamIdPartSyntax(Name, Type, Location)` is additive. `EventStreamSyntax.StreamIdParts` contains declarations in identity-bearing declaration order. `CommandStreamSyntax.StreamIdParts` and `SpecificationStreamSyntax.StreamIdParts` contain `PropertyMappingSyntax` in authored mapping order. These init-only collections default to empty, including old JSON omissions; existing positional constructors and scalar members are unchanged. A nonempty parts list is mutually exclusive with `StreamId`. Part names are not workspace references; part types are ordinary type references. The walker visits parts, their types and route mappings. Composite stream ids are admitted by ESM v8. Models using them select that version; models without sources or routes retain their existing ESM version and bytes.
 
+## Stream id prefix member
+
+`EventStreamSyntax.Prefix` is a nullable init-only property (`prefix?` in
+TypeScript), never a new positional parameter. Syntax JSON omits it when absent,
+so existing documents keep their bytes. It is a literal string, not a reference.
+Preserve it when rewriting a stream: it is part of stored identity. Using it
+selects ESM v89.
+
 ## Caller expression node
 
 `IdentityExpressionSyntax(Path, Location)` is an additive expression kind for `$identity.<path>`.
@@ -254,3 +268,9 @@ A consumer that does these five things is affected by a Screenplay release only 
 strings. Syntax JSON omits `givenIdentity` when absent, preserving existing
 syntax bytes. An explicit fixture selects ESM v85 without changing the caller
 fixture or persona contract.
+
+## Time of day (v86)
+
+`Time` is a new primitive type name, not a new syntax node: type references and
+concept bases carry it as text, so syntax bytes do not change. An application
+that already declares its own `Time` keeps its meaning and version.

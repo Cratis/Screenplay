@@ -134,6 +134,7 @@ internal static partial class EventSourceParser
         var parts = new List<EventStreamIdPartSyntax>();
         string? description = null;
         string? id = null;
+        string? prefix = null;
         var locations = new Dictionary<string, SourceLocation>();
         while (context.TryPeekChild(header.Indent, out var child))
         {
@@ -163,14 +164,17 @@ internal static partial class EventSourceParser
                 case "id":
                     id = ParsePin(context, child, name, id, locations);
                     break;
+                case "prefix":
+                    prefix = ParsePrefix(context, child, prefix, locations);
+                    break;
                 default:
-                    Invalid(context, child, "A stream accepts description, id and streamId declarations.");
+                    Invalid(context, child, "A stream accepts description, id, prefix and streamId declarations.");
                     context.SkipBlock(child.Indent);
                     break;
             }
         }
 
-        return new(name, header.Location) { StreamId = streamId, StreamIdParts = parts, Description = description, Id = id, DirectiveLocations = locations };
+        return new(name, header.Location) { StreamId = streamId, StreamIdParts = parts, Prefix = prefix, Description = description, Id = id, DirectiveLocations = locations };
     }
 
     static List<EventStreamIdPartSyntax> ParseStreamIdParts(ParserContext context, SourceLine header)
@@ -231,6 +235,25 @@ internal static partial class EventSourceParser
         return previous;
     }
 
+    static string? ParsePrefix(ParserContext context, SourceLine line, string? previous, Dictionary<string, SourceLocation> locations)
+    {
+        var match = PrefixRegex().Match(line.Content);
+        const string code = DiagnosticCodes.InvalidStreamIdPrefix;
+        if (!locations.TryAdd("prefix", line.Location) || !match.Success)
+        {
+            context.Error(code, "Declare at most one 'prefix \"<text>\"'.", line.Location);
+            context.SkipBlock(line.Indent);
+            return previous;
+        }
+        if (context.TryPeekChild(line.Indent, out _))
+        {
+            RejectChildren(context, line, code);
+            return previous;
+        }
+
+        return StringLiteral.Unescape(match.Groups[1].Value);
+    }
+
     static void RejectChildren(ParserContext context, SourceLine line, string code)
     {
         if (context.TryPeekChild(line.Indent, out var child))
@@ -253,6 +276,9 @@ internal static partial class EventSourceParser
 
     [GeneratedRegex(@"^id\s+""(" + StringLiteral.BodyPattern + @")""$", RegexOptions.NonBacktracking)]
     private static partial Regex PinRegex();
+
+    [GeneratedRegex(@"^prefix\s+""(" + StringLiteral.BodyPattern + @")""$", RegexOptions.NonBacktracking)]
+    private static partial Regex PrefixRegex();
 
     [GeneratedRegex(@"^streamId\s*=\s*(.+)$", RegexOptions.NonBacktracking)]
     private static partial Regex MappingRegex();

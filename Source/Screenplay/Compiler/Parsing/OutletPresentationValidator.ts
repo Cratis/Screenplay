@@ -11,7 +11,6 @@ import { OutletInventory } from './OutletInventory';
 import { OutletItemValidator } from './OutletItemValidator';
 import { OutletValidator } from './OutletValidator';
 import { ParserContext } from './ParserContext';
-import { validateScreenBindings } from './ScreenBindingValidator';
 
 export function validateOutletPresentation(application: ApplicationSyntax, context: ParserContext): void {
     const inventory = new OutletInventory(application);
@@ -19,7 +18,6 @@ export function validateOutletPresentation(application: ApplicationSyntax, conte
     new OutletValidator(inventory, context).validate();
     new ToolbarValidator(inventory, context).visitApplication(application);
     new HookValidator(inventory, context).validate();
-    validateScreenBindings(inventory, context);
 }
 
 class ToolbarValidator extends ScreenplaySyntaxWalker {

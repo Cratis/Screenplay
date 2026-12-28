@@ -86,7 +86,7 @@ public sealed record ExecutableSemanticModel
     /// <returns>The validated model.</returns>
     public static ExecutableSemanticModel Create(LanguageVersion languageVersion, SemanticVersion semanticVersion, SemanticApplication application, int utcAssessmentYear)
     {
-        EsmSchemaV85Support.EnsureSupported(languageVersion, semanticVersion);
+        EsmSchemaV89Support.EnsureSupported(languageVersion, semanticVersion);
         SemanticModelValidator.Validate(application, semanticVersion, utcAssessmentYear);
         return CreateValidated(languageVersion, semanticVersion, application);
     }
@@ -116,11 +116,6 @@ internal static partial class SemanticModelValidator
         ValidateImplementationAttachmentVersion,
         ValidateLifecycleVersion,
         ValidateClockVersion,
-        ValidateGraphVersion,
-        ValidateGraphQueryVersion,
-        ValidateGraphForEachVersion,
-        ValidateGraphCollectVersion,
-        ValidateGraphProjectionDeclaringSlices,
     ];
 
     static readonly Action<SemanticApplication, SemanticVersion>[] _surfaceValidations =
@@ -139,6 +134,10 @@ internal static partial class SemanticModelValidator
         ValidateCallerQueryKeysVersion,
         ValidateScreenDialogVersion,
         ValidateSpecificationIdentityVersion,
+        ValidateTimeOfDayVersion,
+        ValidateCallerUserNameVersion,
+        ValidatePresenceTestVersion,
+        ValidateStreamIdPrefixVersion,
         ValidateExpectedTagsVersion,
         ValidateProjectionParityVersion,
         ValidateStatePolicyVersion,
@@ -186,7 +185,8 @@ internal static partial class SemanticModelValidator
         ValidateRoutingVersions(application, semanticVersion);
         context.ValidateReferences(application);
         ValidateNumberLiteralsVersion(semanticVersion, context.UsesExactNumberLiterals);
-        ValidateBehaviourVersions(application, semanticVersion);
+        RunValidations(_behaviourValidations, application, semanticVersion);
+        ValidateGraphVersions(application, semanticVersion, context);
         ValidateSurfaceVersions(application, semanticVersion);
     }
 
@@ -303,9 +303,6 @@ internal static partial class SemanticModelValidator
         ValidatePublicEventsVersion(application, semanticVersion);
         ValidateReactionIdentityVersion(application, semanticVersion);
     }
-
-    static void ValidateBehaviourVersions(SemanticApplication application, SemanticVersion semanticVersion) =>
-        RunValidations(_behaviourValidations, application, semanticVersion);
 
     static void ValidateSurfaceVersions(SemanticApplication application, SemanticVersion semanticVersion) =>
         RunValidations(_surfaceValidations, application, semanticVersion);

@@ -10,6 +10,7 @@ import { ApplicationSyntax, FeatureSyntax, ModuleSyntax, SliceSyntax } from '../
 import { SyntaxNode } from '../Syntax/SyntaxNode';
 import { audienceLocationKey } from './AvailabilityParser';
 import { ParserContext } from './ParserContext';
+import { isPerformedQuery } from './QueryParser';
 
 const maximumAudiences = 12;
 
@@ -30,6 +31,18 @@ export function validateAvailability(application: ApplicationSyntax, context: Pa
     for (const availability of application.availabilities ?? []) validateReferences(availability.requirements, audiences, availabilities, context);
     for (const gate of gatesOf(application)) validateReferences([gate.requirement], audiences, availabilities, context);
     reportCycles(application.availabilities ?? [], availabilities, context);
+}
+
+export function validatePerformedQueryAvailability(slices: readonly { slice: SliceSyntax }[], context: ParserContext): void {
+    for (const { slice } of slices) {
+        for (const query of slice.queries) {
+            const gate = query.available?.[0];
+            if (gate === undefined || !isPerformedQuery(query)) continue;
+            context.error(DiagnosticCodes.PerformedQueryAvailabilityNotSupported,
+                `Query '${query.name}' cannot declare 'available' with a performer. Put 'available' on the enclosing slice, or answer the query without a performer.`,
+                gate.location);
+        }
+    }
 }
 
 function gatesOf(application: ApplicationSyntax): readonly AvailableSyntax[] {

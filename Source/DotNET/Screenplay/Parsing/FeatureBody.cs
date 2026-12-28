@@ -22,6 +22,8 @@ internal sealed class FeatureBody(string name)
     readonly List<FeatureSyntax> _features = [];
     readonly List<SliceSyntax> _slices = [];
     readonly List<ScreenSyntax> _screens = [];
+    readonly List<ScenarioSyntax> _scenarios = [];
+    readonly HashSet<string> _scenarioNames = new(StringComparer.Ordinal);
     readonly List<SpecificationExampleSyntax> _examples = [];
     readonly Dictionary<string, SourceLocation> _directiveLocations = [];
     readonly List<ContributionSyntax> _contributions = [];
@@ -108,6 +110,13 @@ internal sealed class FeatureBody(string name)
             case "example":
                 _examples.Add(SpecificationParser.ParseExample(context, line));
                 return true;
+            case "scenario":
+                var scenario = SpecificationParser.ParseScenario(context, line);
+                SpecificationParser.CheckScenarioName(context, _scenarioNames, scenario.Name, "scenario", scenario.Location);
+                _scenarios.Add(scenario);
+                return true;
+            case "step":
+                return SpecificationParser.RejectMisplacedScenario(context, line);
             case "slice":
                 _slices.Add(SliceParser.Parse(context, line));
                 return true;
@@ -145,6 +154,7 @@ internal sealed class FeatureBody(string name)
         new(name, _features, _slices, location, _description, _contributions)
         {
             Documentation = _documentation,
+            Scenarios = _scenarios,
             Examples = _examples,
             Behaviors = _behaviors,
             UsedBehaviors = _usedBehaviors,

@@ -10,8 +10,9 @@ import { SyntaxNode } from '../Syntax/SyntaxNode';
 import { ApplicationSyntax } from '../Syntax/Structure';
 import { a_parsed_document as parseDocument } from './given/a_parsed_document';
 
-// Syntax fixtures leave the external subject shape unknown; validation has its own conformance cases.
-const a_parsed_document = (...lines: string[]) => parseDocument(...lines, '        data ExternalItem via query ExternalDetails');
+// Syntax fixtures leave the external subject shape unknown and declare the commands they execute; validation has its own conformance cases.
+const commandDeclarations = ['Close', 'Continue', 'Release', 'Retry', 'Start'].flatMap(command => [`      command ${command}`, '        id String', '        note String']);
+const a_parsed_document = (...lines: string[]) => parseDocument(...lines, '        data ExternalItem via query ExternalDetails', ...commandDeclarations);
 
 class RecordingWalker extends ScreenplaySyntaxWalker {
     readonly kinds: string[] = [];
