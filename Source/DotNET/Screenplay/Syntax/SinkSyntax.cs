@@ -19,4 +19,11 @@ namespace Cratis.Screenplay.Syntax;
 public record SinkSyntax(
     string Name,
     SinkKind Stores,
-    SourceLocation Location) : SyntaxNode(Location);
+    SourceLocation Location) : SyntaxNode(Location)
+{
+    /// <summary>
+    /// Gets the external service that stores what the sink stores, or <see langword="null"/> for a sink the deployment
+    /// maps to a database. Only a sink declared <c>for readmodels</c> can be external.
+    /// </summary>
+    public ExternalSinkSyntax? External { get; init; }
+}

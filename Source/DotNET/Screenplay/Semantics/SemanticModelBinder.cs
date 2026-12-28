@@ -194,6 +194,7 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
             .WithEnvironment(EnvironmentRequirements.For(syntax))
             .WithPassiveReadModels(context.PassiveReadModels)
             .WithSinks(context.Sinks, context.ReadModelSinks, context.GraphSinks)
+            .WithExternalServices(context.ExternalServices)
             .WithSystemConfigurations(context.SystemConfigurations, context.Secrets);
     }
 
@@ -269,7 +270,26 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
 
         internal ImmutableHashSet<SemanticId> PassiveReadModels => [.. _passiveReadModels];
 
-        internal ImmutableArray<SemanticSink> Sinks => [.. syntax.Sinks.Select(sink => new SemanticSink(sink.Name, sink.Stores == SinkKind.Graphs ? SemanticSinkKind.Graphs : SemanticSinkKind.ReadModels))];
+        internal ImmutableArray<SemanticSink> Sinks => [.. syntax.Sinks.Select(sink => new SemanticSink(sink.Name, sink.Stores == SinkKind.Graphs ? SemanticSinkKind.Graphs : SemanticSinkKind.ReadModels)
+        {
+            External = sink.External is { Upsert: { } upsert, Read: { } read } external
+                ? new SemanticExternalSink(external.Service, upsert, external.Remove, read, external.Replay == SinkReplay.None ? SemanticSinkReplay.None : SemanticSinkReplay.Allowed)
+                : null
+        })];
+
+        internal ImmutableArray<SemanticExternalService> ExternalServices => [.. syntax.Services.Select(service => new SemanticExternalService(
+            service.Name,
+            service.Protocol == ServiceProtocol.Grpc ? SemanticServiceProtocol.Grpc : SemanticServiceProtocol.Http,
+            service.AllowsWrites,
+            [.. service.Operations.Select(operation => new SemanticServiceOperation(
+                operation.Name,
+                operation.Role switch { ServiceOperationRole.Remove => SemanticServiceOperationRole.Remove, ServiceOperationRole.Read => SemanticServiceOperationRole.Read, _ => SemanticServiceOperationRole.Upsert },
+                operation.Method,
+                operation.Route,
+                operation.Headers.ToImmutableDictionary(header => header.Name, header => header.Value, StringComparer.OrdinalIgnoreCase),
+                operation.SendsBody,
+                operation.KeyField,
+                operation.BodyField))]))];
 
         internal ImmutableArray<SemanticSecretDeclaration> Secrets => [.. syntax.Secrets.Select(secret => new SemanticSecretDeclaration(secret.Name, secret.Description))];
 
@@ -549,6 +569,7 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
         {
             const string Code = DiagnosticCodes.ReportOnlySemanticSyntax;
             ReportInformation(syntax.Sinks, Code, sink => $"Sink '{sink.Name}' is realization metadata and is not part of ESM behavior.");
+            ReportInformation(syntax.Services, Code, service => $"External service '{service.Name}' is realization metadata and is not part of ESM behavior.");
 
             if (syntax.Authentication is { } authentication)
             {

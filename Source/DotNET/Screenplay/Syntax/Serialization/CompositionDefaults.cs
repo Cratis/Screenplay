@@ -30,7 +30,7 @@ static class CompositionDefaults
 
     static readonly Dictionary<Type, Dictionary<string, Default>> _omittable = new()
     {
-        [typeof(ApplicationSyntax)] = new(StringComparer.Ordinal) { ["exposures"] = Default.Empty, ["instanceContributions"] = Default.Empty, ["stickyNotes"] = Default.Empty, ["users"] = Default.Empty, ["storylines"] = Default.Empty, ["shapes"] = Default.Empty, ["screens"] = Default.Empty, ["sinks"] = Default.Empty, ["secrets"] = Default.Empty, ["stateMachines"] = Default.Empty, ["workflows"] = Default.Empty, ["designSystems"] = Default.Empty, ["roles"] = Default.Empty, ["groups"] = Default.Empty },
+        [typeof(ApplicationSyntax)] = new(StringComparer.Ordinal) { ["exposures"] = Default.Empty, ["instanceContributions"] = Default.Empty, ["stickyNotes"] = Default.Empty, ["users"] = Default.Empty, ["storylines"] = Default.Empty, ["shapes"] = Default.Empty, ["screens"] = Default.Empty, ["sinks"] = Default.Empty, ["services"] = Default.Empty, ["secrets"] = Default.Empty, ["stateMachines"] = Default.Empty, ["workflows"] = Default.Empty, ["designSystems"] = Default.Empty, ["roles"] = Default.Empty, ["groups"] = Default.Empty },
 
         // An application without roles, a role without a description and a role anyone may assign write no member, so every syntax that predates role declarations keeps its bytes.
         [typeof(RoleSyntax)] = new(StringComparer.Ordinal) { ["description"] = Default.Null, ["operatorOnly"] = Default.False },
@@ -40,6 +40,7 @@ static class CompositionDefaults
         [typeof(ReadModelSyntax)] = new(StringComparer.Ordinal) { ["sink"] = Default.Null, ["stream"] = Default.Null, ["streamCandidates"] = Default.Empty },
         [typeof(ReadsSyntax)] = new(StringComparer.Ordinal) { ["stream"] = Default.Null, ["allStreams"] = Default.Null },
         [typeof(GraphSyntax)] = new(StringComparer.Ordinal) { ["sink"] = Default.Null },
+        [typeof(SinkSyntax)] = new(StringComparer.Ordinal) { ["external"] = Default.Null },
         [typeof(PersonaSyntax)] = new(StringComparer.Ordinal) { ["goals"] = Default.Empty, ["x"] = Default.Null, ["y"] = Default.Null, ["width"] = Default.Null, ["height"] = Default.Null },
         [typeof(SeedSyntax)] = new(StringComparer.Ordinal) { ["name"] = Default.Null, ["x"] = Default.Null, ["y"] = Default.Null },
         [typeof(EventSourceSyntax)] = new(StringComparer.Ordinal) { ["x"] = Default.Null, ["y"] = Default.Null },

@@ -5300,4 +5300,52 @@ public static class DiagnosticCodes
     /// <summary>A toolbar item passes a parameter to a dialog template, which declares no key that receives it, so the UI contract leaves the value out.</summary>
     [DiagnosticHint("To pass a key, open a screen with 'item <name> dialog screen <Screen>'. Otherwise remove the parameter.")]
     public const string DialogTemplateParameterNotExported = "PLAY1276";
+
+    /// <summary>A <c>service</c> declaration, one of its lines or one of its operations is malformed or incomplete for its protocol.</summary>
+    [DiagnosticHint("Write 'service <Name> http|grpc' with 'allow writes' and 'operation <Name> upsert|remove|read <target>' lines; an HTTP route holds {key}, a gRPC operation names its 'key' field.")]
+    public const string InvalidExternalService = "PLAY1277";
+
+    /// <summary>Two external services share a name, ignoring case, or a service declares two operations with the same name.</summary>
+    [DiagnosticHint("Rename one of them; service names are unique application-wide and operation names are unique within their service, ignoring case.")]
+    public const string DuplicateExternalService = "PLAY1278";
+
+    /// <summary>The <c>external</c> block of a sink is malformed or leaves out the <c>upsert</c> operation, the <c>read</c> operation or <c>replay</c>.</summary>
+    [DiagnosticHint("Name 'upsert <Operation>', 'read <Operation>' and 'replay allowed|none' under 'external <Service>'; add 'remove <Operation>' to allow removals.")]
+    public const string InvalidExternalSink = "PLAY1279";
+
+    /// <summary>A sink names an external service the application does not declare.</summary>
+    [DiagnosticHint("Declare the service with 'service <Name> http|grpc' or name an existing one.")]
+    public const string UnknownExternalService = "PLAY1280";
+
+    /// <summary>A sink names an operation its external service does not declare.</summary>
+    [DiagnosticHint("Name one of the operations the service declares, or add the operation to the service.")]
+    public const string UnknownServiceOperation = "PLAY1281";
+
+    /// <summary>A sink uses an operation for a role it does not play, such as a <c>read</c> operation named as <c>upsert</c>.</summary>
+    [DiagnosticHint("Name an operation declared with the same role, or change the operation's role.")]
+    public const string ServiceOperationRoleMismatch = "PLAY1282";
+
+    /// <summary>A sink writes to an external service that does not say <c>allow writes</c>.</summary>
+    [DiagnosticHint("Add 'allow writes' to the service, which grants the write permission, or store the read model elsewhere.")]
+    public const string ExternalServiceWritesNotAllowed = "PLAY1283";
+
+    /// <summary>A sink declared <c>for graphs</c> names an external service; only read models can be stored externally.</summary>
+    [DiagnosticHint("Declare the sink 'for readmodels', or remove the 'external' block.")]
+    public const string ExternalSinkNotForReadModels = "PLAY1284";
+
+    /// <summary>A read model stored in an external service has a property typed with a concept marked personal or secret.</summary>
+    [DiagnosticHint("Compliance-bearing read models are refused by external services; keep them in a database sink or remove the marked property.")]
+    public const string ExternalSinkComplianceReadModel = "PLAY1285";
+
+    /// <summary>A projection removes read model instances that an external sink without a <c>remove</c> operation stores.</summary>
+    [DiagnosticHint("Add 'remove <Operation>' to the sink's external block and declare the operation on the service, or stop removing instances.")]
+    public const string ExternalSinkRemovalRefused = "PLAY1286";
+
+    /// <summary>An external service is both polled by a capture and written by a sink, so a change can return as an event.</summary>
+    [DiagnosticHint("The compiler compares the computed state with the read-back state and parks a partition whose causation chain repeats the same service and key; check the capture still ends the loop.")]
+    public const string ServiceCapturedAndWritten = "PLAY1287";
+
+    /// <summary>An external service is declared but no sink names it.</summary>
+    [DiagnosticHint("Name the service in a sink's 'external' block or remove the declaration.")]
+    public const string UnusedExternalService = "PLAY1288";
 }

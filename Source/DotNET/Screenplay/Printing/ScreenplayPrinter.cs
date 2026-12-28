@@ -251,6 +251,7 @@ public sealed partial class ScreenplayPrinter :
         WriteSection(writer, application.Rehearsals, WriteRehearsal);
         WriteSection(writer, application.Personas ?? [], WritePersona);
         WriteSection(writer, application.Users, WriteUser);
+        WriteSection(writer, application.Services, WriteService);
         WriteSection(writer, application.Sinks, WriteSink);
         WriteSection(writer, application.StickyNotes, WriteStickyNote);
         WriteSection(writer, application.StateMachines, WriteStateMachine);
@@ -788,8 +789,45 @@ public sealed partial class ScreenplayPrinter :
         writer.Line(line);
     }
 
-    void WriteSink(ScreenplayWriter writer, SinkSyntax sink) =>
-        writer.Line($"sink {sink.Name} for {(sink.Stores == SinkKind.Graphs ? "graphs" : "readmodels")}", sink);
+    void WriteSink(ScreenplayWriter writer, SinkSyntax sink)
+    {
+        using var anchor = writer.Anchor(sink);
+        writer.Line($"sink {sink.Name} for {(sink.Stores == SinkKind.Graphs ? "graphs" : "readmodels")}");
+        if (sink.External is not { } external) return;
+        using (writer.Indent())
+        {
+            writer.Line($"external {external.Service}", external);
+            using (writer.Indent())
+            {
+                if (external.Upsert is not null) writer.Line($"upsert {external.Upsert}");
+                if (external.Remove is not null) writer.Line($"remove {external.Remove}");
+                if (external.Read is not null) writer.Line($"read {external.Read}");
+                if (external.Replay is { } replay) writer.Line($"replay {(replay == SinkReplay.None ? "none" : "allowed")}");
+            }
+        }
+    }
+
+    void WriteService(ScreenplayWriter writer, ServiceSyntax service)
+    {
+        using var anchor = writer.Anchor(service);
+        writer.Line($"service {service.Name} {(service.Protocol == ServiceProtocol.Grpc ? "grpc" : "http")}");
+        using (writer.Indent())
+        {
+            if (service.AllowsWrites) writer.Line("allow writes");
+            foreach (var operation in service.Operations)
+            {
+                var target = operation.Route is null ? operation.Method : $"{operation.Method} {operation.Route}";
+                writer.Line($"operation {operation.Name} {operation.Role.ToString().ToLowerInvariant()} {target}", operation);
+                using (writer.Indent())
+                {
+                    foreach (var header in operation.Headers) writer.Line($"header {header.Name} {StringLiteral.Quote(header.Value)}", header);
+                    if (!operation.SendsBody) writer.Line("body none");
+                    if (operation.KeyField is not null) writer.Line($"key {operation.KeyField}");
+                    if (operation.BodyField is not null) writer.Line($"body {operation.BodyField}");
+                }
+            }
+        }
+    }
 
     void WriteStickyNote(ScreenplayWriter writer, StickyNoteSyntax note)
     {
