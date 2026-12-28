@@ -59,6 +59,7 @@ export * from './Availability';
 export * from './Rehearsal';
 export * from './Role';
 export * from './Group';
+export * from './Services';
 export * from './Sinks';
 export * from './Constraints';
 export * from './Specifications';

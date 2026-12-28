@@ -150,6 +150,11 @@ public record ApplicationSyntax(
     public IEnumerable<SinkSyntax> Sinks { get; init; } = [];
 
     /// <summary>
+    /// Gets the external services a sink may store read models in. Realization metadata, never part of the executable model.
+    /// </summary>
+    public IEnumerable<ServiceSyntax> Services { get; init; } = [];
+
+    /// <summary>
     /// Gets the named secrets systems map settings from. Realization metadata, never part of the executable model: the
     /// model names a secret and a deployment binds the name to its store.
     /// </summary>

@@ -252,6 +252,19 @@ describe('when validating a document with a problem of every coded kind', () => 
             ['behavior Recovery', '  on click', ...nested, '  on leave', '    navigate back'],
         ];
         issues.push(...interactions.flatMap(lines => validateLines(lines, { compilerDiagnostics: parse(lines.join('\n')).diagnostics })));
+        // External services: the compiler reads every service against the sinks that name it.
+        const services = ['concept Email : String pii', 'service Api http', '  operation Put upsert PUT customers', '  operation put remove DELETE /rows/{key}', 'service api http', 'service Unused http', '  allow writes',
+            'service Ledger grpc', '  allow writes', '  operation Put upsert ledger.Accounts/Put', '    key id', '  operation Get read ledger.Accounts/Get', '  operation Del remove ledger.Accounts/Delete', '    key id',
+            'sink Store for readmodels', '  external Api', '    upsert', 'sink Missing for readmodels', '  external Nowhere', '    upsert Put', '    read Get', '    replay none',
+            'sink Wrong for readmodels', '  external Ledger', '    upsert Get', '    read Del', '    replay allowed', 'sink Graphs for graphs', '  external Ledger', '    upsert Put', '    read Get', '    replay none',
+            'sink NoWrites for readmodels', '  external Ledger', '    upsert Put', '    read Get', '    replay none', '    remove Missing',
+            'module M', '  feature F', '    slice StateView S', '      event Registered', '        email Email', '      event Removed',
+            '      readmodel Row', '        sink Wrong', '        id String key', '        email Email',
+            '      projection P => Row', '        from Registered', '          id = $eventSourceId', '          email = email', '        remove with Removed',
+            '    slice Translate T', '      capture C', '        source api', '          api Ledger', '          route /rows', '          poll 5m', '        key id', '        map', '          email = email',
+            '        append Registered', '          when email', '            email = $.email'];
+        issues.push(...validateLines(services, { compilerDiagnostics: parse(services.join('\n')).diagnostics }));
+        issues.push(...validateLines(['sink Store for readmodels', '  external Api', '    upsert', '  external Other']));
         for (const vector of vectors.cases.filter(vector => vector.diagnostics.some(diagnostic => /^PLAY033\d@/.test(diagnostic)))) {
             issues.push(...validateLines(vector.source));
         }

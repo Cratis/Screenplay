@@ -1919,6 +1919,25 @@ Named sinks for read models and graphs; see [Sinks](sinks.md). Both compilers re
 | `PLAY0938` | Warning | <a id="play0938"></a>No read model or graph names a declared sink. Remove the declaration or add `sink <Name>` to what it should store. |
 | `PLAY0939` | Warning | <a id="play0939"></a>A read model's `sink <Type>` line stays a property named `sink`, but its type differs only in case from a declared sink. Write the sink's exact name to store the read model there, or `@sink <Type>` to keep the property. |
 
+## External services
+
+A sink can store read models in an external HTTP or gRPC service; see [External services as sinks](sinks.md#store-read-models-in-an-external-service). Both compilers report every code in this section.
+
+| Code | Severity | Meaning |
+| --- | --- | --- |
+| `PLAY1277` | Error | <a id="play1277"></a>A `service` declaration, one of its lines or one of its operations is malformed for its protocol: a header that is not `service <Name> http\|grpc`, a line other than `allow writes` and `operation`, an HTTP route without `{key}`, a `read` that is not a `GET`, a `remove` that is not `DELETE` or `POST`, an `upsert` that is a `GET` or `DELETE`, or a gRPC operation of any role, `upsert` included, without `key <field>`. |
+| `PLAY1278` | Error | <a id="play1278"></a>Two services share a name, or a service declares two operations with the same name. Service names are unique application-wide and operation names are unique within their service, compared ignoring case. |
+| `PLAY1279` | Error | <a id="play1279"></a>The `external` block of a sink is malformed, or leaves out the `upsert` operation, the `read` operation or `replay allowed` / `replay none`. The external service is the storage, so previous state is read back from it. |
+| `PLAY1280` | Error | <a id="play1280"></a>A sink names an external service the application does not declare. |
+| `PLAY1281` | Error | <a id="play1281"></a>A sink names an operation its external service does not declare. |
+| `PLAY1282` | Error | <a id="play1282"></a>A sink uses an operation for a role it does not play, such as a `read` operation named as `upsert`. |
+| `PLAY1283` | Error | <a id="play1283"></a>A sink writes to an external service that does not say `allow writes`. |
+| `PLAY1284` | Error | <a id="play1284"></a>A sink declared `for graphs` names an external service. Only read models can be stored externally. |
+| `PLAY1285` | Error | <a id="play1285"></a>A read model stored in an external service has a property typed with a concept marked `pii` or `secret`, directly or through a type. Compliance-bearing read models are refused. |
+| `PLAY1286` | Error | <a id="play1286"></a>A projection removes instances of a read model whose external sink names no `remove` operation. Add `remove <Operation>` to the sink or stop removing. |
+| `PLAY1287` | Information | <a id="play1287"></a>A capture polls an external service that a sink also writes, so a change can return as an event. The stored state is compared before every write and a causation chain that repeats the same service and key parks the partition. |
+| `PLAY1288` | Warning | <a id="play1288"></a>An external service is declared but no sink names it and no capture polls it. |
+
 ## Storylines
 
 A `storyline` names an ordered path through the model. See [Storylines](storylines.md).

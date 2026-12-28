@@ -67,6 +67,13 @@ public sealed class SemanticCompilation
     public ImmutableArray<SemanticSink> Sinks { get; private init; } = [];
 
     /// <summary>
+    /// Gets the external services the application declares, in declaration order. A sink stores read models in one by
+    /// naming it. This realization sidecar is not part of ESM bytes or its revision; renderers must include it in hashed
+    /// render input, and runtimes must carry it through application realization.
+    /// </summary>
+    public ImmutableArray<SemanticExternalService> ExternalServices { get; private init; } = [];
+
+    /// <summary>
     /// Gets how the model configures each system that names an extension, a setting or an activation, in declaration
     /// order, or an empty array when none does. This realization sidecar is not part of ESM bytes or its revision;
     /// renderers must include it in hashed render input.
@@ -164,6 +171,8 @@ public sealed class SemanticCompilation
     internal SemanticCompilation WithSinks(ImmutableArray<SemanticSink> sinks, ImmutableDictionary<SemanticId, string> readModelSinks, ImmutableDictionary<string, string> graphSinks) =>
         Copy(sinks: sinks, readModelSinks: readModelSinks, graphSinks: graphSinks);
 
+    internal SemanticCompilation WithExternalServices(ImmutableArray<SemanticExternalService> services) => Copy(externalServices: services);
+
     internal SemanticCompilation WithSystemConfigurations(ImmutableArray<SemanticSystemConfiguration> configurations, ImmutableArray<SemanticSecretDeclaration> secrets) =>
         Copy(systemConfigurations: configurations, secrets: secrets);
 
@@ -173,7 +182,7 @@ public sealed class SemanticCompilation
     /// <param name="other"></param>
     internal SemanticCompilation WithSidecarsOf(SemanticCompilation other)
     {
-        var copy = Copy(other.SpecificationOrigins, other.Environment, other.PassiveReadModels, other.Sinks, other.ReadModelSinks, other.GraphSinks, other.SystemConfigurations, other.Secrets);
+        var copy = Copy(other.SpecificationOrigins, other.Environment, other.PassiveReadModels, other.Sinks, other.ReadModelSinks, other.GraphSinks, other.SystemConfigurations, other.Secrets, other.ExternalServices);
         copy.RefusedSpecifications = other.RefusedSpecifications;
         return copy;
     }
@@ -216,7 +225,8 @@ public sealed class SemanticCompilation
         ImmutableDictionary<SemanticId, string>? readModelSinks = null,
         ImmutableDictionary<string, string>? graphSinks = null,
         ImmutableArray<SemanticSystemConfiguration>? systemConfigurations = null,
-        ImmutableArray<SemanticSecretDeclaration>? secrets = null) =>
+        ImmutableArray<SemanticSecretDeclaration>? secrets = null,
+        ImmutableArray<SemanticExternalService>? externalServices = null) =>
         new(Model, Documents, SourceMap)
         {
             SpecificationOrigins = origins ?? SpecificationOrigins,
@@ -227,7 +237,8 @@ public sealed class SemanticCompilation
             ReadModelSinks = readModelSinks ?? ReadModelSinks,
             GraphSinks = graphSinks ?? GraphSinks,
             SystemConfigurations = systemConfigurations ?? SystemConfigurations,
-            Secrets = secrets ?? Secrets
+            Secrets = secrets ?? Secrets,
+            ExternalServices = externalServices ?? ExternalServices
         };
 }
 

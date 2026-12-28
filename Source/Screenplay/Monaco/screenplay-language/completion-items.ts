@@ -116,6 +116,7 @@ export const topLevelItems: CompletionEntry[] = [
     completionEntry('sticky', 'A sticky note on a domain canvas: personas, eventsources, givencontexts or seeddata.', 'sticky note on ${4|personas,eventsources,givencontexts,seeddata|}\n    description "${1:what the note says}"\n    position ${2:0} ${3:0}'),
     completionEntry('persona', 'A named role interacting with the application, with the policies it holds.', 'persona ${1:Name}\n    description "${2:who they are}"'),
     completionEntry('sink', 'A named store for read models or graphs.', 'sink ${1:Name} for ${2|readmodels,graphs|}'),
+    completionEntry('service', 'An external HTTP or gRPC service that stores read models.', 'service ${1:Name} ${2|http,grpc|}\n  allow writes\n  operation ${3:Put} upsert PUT /${4:items}/{key}\n  operation ${5:Get} read GET /${4:items}/{key}'),
     completionEntry('user', 'A person a development or test session can act as, playing one or more personas. Never part of the executable model.', 'user ${1:name} "${2:Display Name}" as ${3:Persona}'),
     completionEntry('shape', 'The typed contract of the data a screen needs. A slice that adopts the screen provides it from one of its queries.', 'shape ${1:Name}\n    ${2:field} ${3:String}'),
     completionEntry('storyline', 'A named, ordered path through the model, such as a user journey. Each step names an element by kind. Never part of the executable model.', 'storyline ${1:Name} "${2:title}"\n    ${3|module,feature,slice,command,event,readmodel,query,screen,reaction|} ${4:Name} "${5:what happens}"'),

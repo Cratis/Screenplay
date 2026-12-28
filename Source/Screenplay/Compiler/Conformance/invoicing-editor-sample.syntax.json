@@ -13045,7 +13045,8 @@
                         "name": "Date"
                       }
                     }
-                  ]
+                  ],
+                  "sink": "Ledger"
                 }
               ],
               "screens": [
@@ -26190,6 +26191,55 @@
       "name": "MailerSandboxApiKey"
     }
   ],
+  "services": [
+    {
+      "kind": "ServiceSyntax",
+      "allowsWrites": true,
+      "name": "LedgerApi",
+      "operations": [
+        {
+          "kind": "ServiceOperationSyntax",
+          "bodyField": null,
+          "headers": [
+            {
+              "kind": "ServiceHeaderSyntax",
+              "name": "X-Source",
+              "value": "invoicing"
+            }
+          ],
+          "keyField": null,
+          "method": "PUT",
+          "name": "PutOverdueInvoice",
+          "role": "Upsert",
+          "route": "/overdue-invoices/{key}",
+          "sendsBody": true
+        },
+        {
+          "kind": "ServiceOperationSyntax",
+          "bodyField": null,
+          "headers": [],
+          "keyField": null,
+          "method": "DELETE",
+          "name": "DeleteOverdueInvoice",
+          "role": "Remove",
+          "route": "/overdue-invoices/{key}",
+          "sendsBody": true
+        },
+        {
+          "kind": "ServiceOperationSyntax",
+          "bodyField": null,
+          "headers": [],
+          "keyField": null,
+          "method": "GET",
+          "name": "GetOverdueInvoice",
+          "role": "Read",
+          "route": "/overdue-invoices/{key}",
+          "sendsBody": false
+        }
+      ],
+      "protocol": "Http"
+    }
+  ],
   "shapes": [
     {
       "kind": "ShapeSyntax",
@@ -26263,6 +26313,19 @@
     {
       "kind": "SinkSyntax",
       "name": "Reporting",
+      "stores": "ReadModels"
+    },
+    {
+      "kind": "SinkSyntax",
+      "external": {
+        "kind": "ExternalSinkSyntax",
+        "read": "GetOverdueInvoice",
+        "remove": "DeleteOverdueInvoice",
+        "replay": "Allowed",
+        "service": "LedgerApi",
+        "upsert": "PutOverdueInvoice"
+      },
+      "name": "Ledger",
       "stores": "ReadModels"
     }
   ],

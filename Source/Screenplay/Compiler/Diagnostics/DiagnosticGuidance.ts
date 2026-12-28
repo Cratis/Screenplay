@@ -238,6 +238,18 @@ export const diagnosticGuidance: Readonly<Record<string, DiagnosticGuidance>> = 
     PLAY1274: {"hint": "Place the slot in the arrangement, or use a slot the arrangement places."},
     PLAY1275: {"hint": "Add 'trigger when <StateMachine> enters <State>' or a manual trigger to the workflow."},
     PLAY1276: {"hint": "To pass a key, open a screen with 'item <name> dialog screen <Screen>'. Otherwise remove the parameter."},
+    PLAY1277: {"hint": "Write 'service <Name> http|grpc' with 'allow writes' and 'operation <Name> upsert|remove|read <target>' lines; an HTTP route holds {key}, a gRPC operation names its 'key' field."},
+    PLAY1278: {"hint": "Rename one of them; service names are unique application-wide and operation names are unique within their service, ignoring case."},
+    PLAY1279: {"hint": "Name 'upsert <Operation>', 'read <Operation>' and 'replay allowed|none' under 'external <Service>'; add 'remove <Operation>' to allow removals."},
+    PLAY1280: {"hint": "Declare the service with 'service <Name> http|grpc' or name an existing one."},
+    PLAY1281: {"hint": "Name one of the operations the service declares, or add the operation to the service."},
+    PLAY1282: {"hint": "Name an operation declared with the same role, or change the operation's role."},
+    PLAY1283: {"hint": "Add 'allow writes' to the service, which grants the write permission, or store the read model elsewhere."},
+    PLAY1284: {"hint": "Declare the sink 'for readmodels', or remove the 'external' block."},
+    PLAY1285: {"hint": "Compliance-bearing read models are refused by external services; keep them in a database sink or remove the marked property."},
+    PLAY1286: {"hint": "Add 'remove <Operation>' to the sink's external block and declare the operation on the service, or stop removing instances."},
+    PLAY1287: {"hint": "The compiler compares the computed state with the read-back state and parks a partition whose causation chain repeats the same service and key; check the capture still ends the loop."},
+    PLAY1288: {"hint": "Name the service in a sink's 'external' block or remove the declaration."},
 };
 
 export const indentedRequirementMessage: DiagnosticGuidance = { example: 'require quantity > 0\n  message "Quantity must be positive"' };

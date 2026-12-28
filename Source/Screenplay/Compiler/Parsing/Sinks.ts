@@ -10,6 +10,7 @@ import { SinkKind, SinkSyntax } from '../Syntax/Sinks';
 import { ApplicationSyntax, FeatureSyntax } from '../Syntax/Structure';
 import { pattern } from '../Text/patterns';
 import { ParserContext } from './ParserContext';
+import { parseExternalSinkBlock } from './Services';
 import { locationOf, SourceLine } from './SourceLine';
 
 // The ports of the C# SinkParser, SinkResolution and SinkValidator, kept in one module for the editor bundle.
@@ -21,16 +22,12 @@ const directivePattern = pattern('^sink\\s+([A-Za-z_]\\w*)$');
 // 'sink <Name> for readmodels|graphs' at the application root.
 export function parseSinkDeclaration(context: ParserContext, line: SourceLine): SinkSyntax | undefined {
     const match = declarationPattern.exec(line.content);
-    const child = context.peekChild(line.indent);
-    if (child !== undefined) {
-        context.error(DiagnosticCodes.InvalidSinkDeclaration, `A sink is declared on one line`, locationOf(child));
-        context.skipBlock(line.indent);
-    }
+    const external = parseExternalSinkBlock(context, line);
     if (match === null) {
         context.error(DiagnosticCodes.InvalidSinkDeclaration, `Invalid sink declaration '${line.content}' - expected 'sink <Name> for readmodels|graphs'`, locationOf(line));
         return undefined;
     }
-    return { kind: 'SinkSyntax', name: match[1], stores: match[2] === 'graphs' ? 'Graphs' : 'ReadModels', location: locationOf(line) };
+    return { kind: 'SinkSyntax', name: match[1], stores: match[2] === 'graphs' ? 'Graphs' : 'ReadModels', ...(external === undefined ? {} : { external }), location: locationOf(line) };
 }
 
 // The 'sink' lines an owner has named so far.

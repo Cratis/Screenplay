@@ -94,6 +94,11 @@ public abstract partial class ScreenplaySyntaxWalker
             VisitSink(sink);
         }
 
+        foreach (var service in syntax.Services)
+        {
+            VisitService(service);
+        }
+
         foreach (var secret in syntax.Secrets)
         {
             VisitSecret(secret);

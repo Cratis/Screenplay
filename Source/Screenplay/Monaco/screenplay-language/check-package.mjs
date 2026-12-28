@@ -68,7 +68,9 @@ export function checkRuntimeBudget(files) {
     // (screen adoption, dialog targets, scoped read-model keys, $causedBy properties, interaction references and
     // behaviors) in the bundled compiler; the largest modules are the compiler's own parsers and validators, no
     // package dependency changed and no dependency was bundled.
-    if (runtimeBytes > 1_700_000) throw new Error(`Monaco runtime bundle budget exceeded: ${runtimeBytes} bytes (a dependency may have been bundled into the runtime)`);
+    // Raised again from 1_700_000 when the runtime reached 1_707_599 bytes: external service declarations and sinks
+    // (parser, validator, syntax) in the bundled compiler; no package dependency changed and no dependency was bundled.
+    if (runtimeBytes > 1_800_000) throw new Error(`Monaco runtime bundle budget exceeded: ${runtimeBytes} bytes (a dependency may have been bundled into the runtime)`);
     return { modules, runtimeBytes };
 }
 

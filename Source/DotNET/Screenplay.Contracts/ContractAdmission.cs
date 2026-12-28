@@ -295,6 +295,7 @@ static class ContractAdmission
         new("storyline", "module M\nstoryline Journey \"A journey\"\n  module M \"Start here\"\n", Baseline: "module M\n"),
         new("shape", "shape Invoice\n  number String\n", Baseline: string.Empty),
         new("sink", "sink Reporting for readmodels\n" + Slice + Event + ReadModel.Replace("      readmodel View\n", "      readmodel View\n        sink Reporting\n", StringComparison.Ordinal) + Projection + KeyedQuery, Baseline: Slice + Event + ReadModel + Projection + KeyedQuery),
+        new("service", "service Ledger http\n  allow writes\n  operation Put upsert PUT /rows/{key}\n  operation Get read GET /rows/{key}\nsink Reporting for readmodels\n  external Ledger\n    upsert Put\n    read Get\n    replay none\n" + Slice + Event + ReadModel.Replace("      readmodel View\n", "      readmodel View\n        sink Reporting\n", StringComparison.Ordinal) + Projection + KeyedQuery, Baseline: Slice + Event + ReadModel + Projection + KeyedQuery),
         new("policy", "policy Allowed\n  require authenticated\n", ["policy Allowed\n  description \"Policy intent\"\n  require authenticated\n", "policy Allowed\n  require not authenticated\n", "policy Allowed\n  require anonymous\n", "policy Allowed\n  ```csharp\n  return true;\n  ```\n"]),
         new("public", Slice + "      public event Recorded\n        value String\n"),
         new("provide", "provide region String from host\n", [Slice.Replace("module M\n", "module M\n  provide region String from host\n", StringComparison.Ordinal)], Baseline: string.Empty),

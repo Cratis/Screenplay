@@ -15,6 +15,7 @@ import { ReactionProductionMode } from './ReactionProductionMode';
 import type { IdentitySyntax } from './IdentitySyntax';
 import type { ExposureSyntax, InstanceContributionsSyntax } from './CompositionSyntax';
 import { AuthorizeSyntax, PersonaSyntax, StickyNoteSyntax, UserSyntax } from './Authorization';
+import { ServiceSyntax } from './Services';
 import { SinkSyntax } from './Sinks';
 import { SecretSyntax } from './Operations';
 import { CaptureSyntax } from './Captures';
@@ -224,6 +225,8 @@ export interface ApplicationSyntax extends SyntaxNode {
 
     // The named sinks read models and graphs may choose - written only when present.
     readonly sinks?: readonly SinkSyntax[];
+    // The external services a sink may store read models in - written only when present.
+    readonly services?: readonly ServiceSyntax[];
     // The named secrets system settings map from - written only when present.
     readonly secrets?: readonly SecretSyntax[];
 

@@ -168,7 +168,25 @@ public abstract partial class ScreenplaySyntaxWalker
     /// Visits a <see cref="SinkSyntax"/> node.
     /// </summary>
     /// <param name="syntax">The <see cref="SinkSyntax"/> to visit.</param>
-    public virtual void VisitSink(SinkSyntax syntax) => VisitNode(syntax);
+    public virtual void VisitSink(SinkSyntax syntax)
+    {
+        VisitNode(syntax);
+        if (syntax.External is { } external) VisitNode(external);
+    }
+
+    /// <summary>
+    /// Visits a <see cref="ServiceSyntax"/> node.
+    /// </summary>
+    /// <param name="syntax">The <see cref="ServiceSyntax"/> to visit.</param>
+    public virtual void VisitService(ServiceSyntax syntax)
+    {
+        VisitNode(syntax);
+        foreach (var operation in syntax.Operations)
+        {
+            VisitNode(operation);
+            foreach (var header in operation.Headers) VisitNode(header);
+        }
+    }
 
     /// <summary>
     /// Visits a <see cref="SecretSyntax"/> node.

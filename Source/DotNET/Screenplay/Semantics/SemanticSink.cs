@@ -10,4 +10,10 @@ namespace Cratis.Screenplay.Semantics;
 /// </summary>
 /// <param name="Name">The logical name of the sink, as declared.</param>
 /// <param name="Kind">The <see cref="SemanticSinkKind"/> of thing the sink stores.</param>
-public sealed record SemanticSink(string Name, SemanticSinkKind Kind);
+public sealed record SemanticSink(string Name, SemanticSinkKind Kind)
+{
+    /// <summary>
+    /// Gets the external service the sink stores its read models in, or <see langword="null"/> for a sink a deployment maps to a database.
+    /// </summary>
+    public SemanticExternalSink? External { get; init; }
+}
