@@ -50,7 +50,7 @@ it('refuses trust, browser and virtual workspace hosts rather than pretending to
 });
 it('refuses a missing binary, a changed executable configuration and a linked root', () => {
     const launch = userRepairConfiguration();
-    host.settings.set('executable', { globalValue: root + '-missing' });
+    host.settings.set('executable', { globalValue: path.join(root, 'missing') });
     expect(() => checkRepairEnvironment(userRepairConfiguration())).toThrow('user-installed');
     expect(() => checkRepairEnvironment(launch)).toThrow('configuration changed');
     const linked = path.join(root, 'linked'); fs.symlinkSync(root, linked, process.platform === 'win32' ? 'junction' : 'dir');
@@ -80,6 +80,24 @@ describe('when the executable is reachable through a workspace folder', () => {
     it('should refuse a link outside the folder that leads inside', () => {
         executable(path.join(root, 'server')); link(root, path.join(tools, 'bin'));
         expect(authorize(path.join(tools, 'bin', 'server'))).toThrow('outside every workspace folder');
+    });
+    if (process.platform !== 'win32') { // Windows resolves '..' before links, and file symlinks need privileges there.
+        it('should refuse a parent step that leaves a link inside the folder', () => {
+            const nested = path.join(root, 'nested'); fs.mkdirSync(nested); link(nested, path.join(tools, 'bin'));
+            executable(path.join(root, 'server')); executable(path.join(tools, 'server'));
+            expect(authorize(`${tools}/bin/../server`)).toThrow('outside every workspace folder');
+        });
+        it('should refuse a differently cased path to a link inside the folder', context => {
+            const bin = path.join(root, 'bin'); fs.mkdirSync(bin);
+            fs.symlinkSync(executable(path.join(tools, 'server')), path.join(bin, 'server'));
+            const recased = path.join(path.dirname(root), path.basename(root).toUpperCase(), 'BIN', 'server');
+            if (!fs.existsSync(recased)) context.skip(); // Case-sensitive filesystem: a different, missing file.
+            expect(authorize(recased)).toThrow('outside every workspace folder');
+        });
+    }
+    it('should ignore another workspace folder that is unavailable', () => {
+        host.folders.push({ uri: { scheme: 'file', fsPath: path.join(tools, 'disconnected') } });
+        expect(authorize(executable(path.join(tools, 'server')))()).toEqual({});
     });
 });
 it('does not consider a saved-but-stale buffer synchronized after a successful disk apply', () => {

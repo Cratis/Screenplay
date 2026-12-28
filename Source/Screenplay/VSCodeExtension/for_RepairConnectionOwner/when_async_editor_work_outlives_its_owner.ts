@@ -218,8 +218,10 @@ it.each([
     ], diagnostics: [] });
     // Exercise the actual registered provider on every host with native path semantics.
     // Windows accepts casing differences; POSIX must keep differently cased files distinct.
-    // The fake keeps the host's separator, as a real platform would, so containment checks still hold.
-    vi.spyOn(path, 'relative').mockImplementation((from, to) => relative(from, to).split(relative === path.win32.relative ? '\\' : '/').join(path.sep));
+    // Both fakes read and return the host's separators, as a real platform would, so containment checks still hold.
+    const slashes = (file: string) => file.split(path.sep).join('/');
+    vi.spyOn(path, 'relative').mockImplementation((from, to) => relative(slashes(from), slashes(to)).split(relative === path.win32.relative ? '\\' : '/').join(path.sep));
+    const discoveries = host.sessions[0].discover.mock.calls.length;
     const target = path.join(host.root, 'APPLICATION.play');
     const actions = await host.provider!.provideCodeActions({
         uri: { fsPath: target }, lineAt: () => ({ text: 'module M' }),
@@ -228,6 +230,7 @@ it.each([
     } as unknown as vscode.Range, {} as vscode.CodeActionContext, {
         onCancellationRequested: () => ({ dispose() {} }),
     } as unknown as vscode.CancellationToken) as vscode.CodeAction[];
+    expect(host.sessions[0].discover.mock.calls.length).toBeGreaterThan(discoveries);
     expect(actions.map(action => action.command?.arguments)).toEqual(expected ? [['same-file']] : []);
     expect(host.warnings).not.toHaveBeenCalled();
 });
