@@ -128,7 +128,7 @@ A host generates `result` from the `compute` member of the typed-context descrip
 
 Screenplay checks the outlets and the `returns` fields. The host compiles the body, so an error in the C# appears there. A host may not support compute nodes yet.
 
-The reference evaluator runs a body when the host supplies a provider and a resolved, content-verified attachment: `SemanticLifecycleRunner.RunAll(model, evaluator, cancellationToken)`, which the MCP specification run uses. With a provider, the node takes the outlet its body chooses, and an `outcome <Node> <outlet>` the specification states for it must agree with the body or the specification fails. A body the provider cannot run fails the specification with the provider's diagnostic. Without a provider, the specification's `outcome`, or the single `next` outlet, decides as before.
+The reference evaluator runs a body when the host supplies a provider and a resolved, content-verified attachment: `SemanticLifecycleRunner.RunAll(model, evaluator, cancellationToken)`, which the MCP specification run uses. An evaluator created from an `ISemanticBodyExecutionProviderFactory` gets one provider for the call, and the runner disposes it. With a provider, the node takes the outlet its body chooses, and an `outcome <Node> <outlet>` the specification states for it must agree with the body or the specification fails. A body the provider cannot run fails the specification with the provider's diagnostic. Without a provider, the specification's `outcome`, or the single `next` outlet, decides as before.
 
 ## Specifications
 

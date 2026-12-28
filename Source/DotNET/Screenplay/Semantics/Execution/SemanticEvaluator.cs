@@ -327,6 +327,9 @@ public sealed partial class SemanticEvaluator : ISemanticEvaluator
                 throw new InvalidSemanticContract("A v2 fact requires a typed state-change destination.")
         };
 
+    internal SemanticBodyExecutionRun? BeginBodyRun(SemanticApplication application, CancellationToken cancellationToken) =>
+        _providerFactory is null ? null : new(_providerFactory, application, _bodies, cancellationToken);
+
     static SemanticValue OccurrenceField(SemanticEventContextValueKind kind, SemanticCommandOccurrence? occurrence, SemanticCausedBy? auditIdentity) => kind switch
     {
         SemanticEventContextValueKind.Occurred when occurrence is not null => OccurredValue(occurrence.Occurred),
