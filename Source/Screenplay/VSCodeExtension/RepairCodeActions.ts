@@ -46,6 +46,24 @@ export function userRepairConfiguration(): RepairLaunch {
     }
     return { executable: values.executable, root: values.modelRoot, arguments: values.arguments };
 }
+
+/**
+ * A branch switch can replace a binary in the checkout before anyone reviews it. Each component is resolved the way
+ * the operating system opens it, because comparing text would miss casing, links that lead outside and '..' after a link.
+ */
+function reachedThroughWorkspace(executable: string, folders: readonly vscode.WorkspaceFolder[]): boolean {
+    const physicalFolders = folders.map(folder => {
+        try { return physicalPath(folder.uri.fsPath); }
+        catch { return path.resolve(folder.uri.fsPath); } // A disconnected drive cannot hold the executable that was just found.
+    });
+    // Windows itself collapses '..' before it follows links; POSIX follows the link first.
+    for (let current = process.platform === 'win32' ? path.resolve(executable) : executable; ; current = path.dirname(current)) {
+        const physical = fs.realpathSync.native(current);
+        if (physicalFolders.some(folder => contains(folder, physical))) return true;
+        if (current === path.dirname(current)) return false;
+    }
+}
+
 export function checkRepairEnvironment(launch: RepairLaunch, allowDirtyInspection = false): SavedVersions {
     if (!vscode.workspace.isTrusted) throw new RepairFailure('TrustRequired', 'C# repairs require a trusted workspace.');
     if (vscode.env.uiKind === vscode.UIKind.Web || !(vscode.workspace.workspaceFolders?.length) || vscode.workspace.workspaceFolders.some(folder => folder.uri.scheme !== 'file')) {
@@ -63,6 +81,9 @@ export function checkRepairEnvironment(launch: RepairLaunch, allowDirtyInspectio
         if (!vscode.workspace.workspaceFolders.some(folder => contains(fs.realpathSync.native(folder.uri.fsPath), root))) throw new RepairFailure('RootRefused', 'The chosen model root must be inside this filesystem workspace.');
         fs.accessSync(launch.executable, process.platform === 'win32' ? fs.constants.F_OK : fs.constants.X_OK);
         if (!fs.statSync(launch.executable).isFile()) throw new RepairFailure('ProcessUnavailable', 'Configured executable is not a file.');
+        if (reachedThroughWorkspace(launch.executable, vscode.workspace.workspaceFolders)) {
+            throw new RepairFailure('ConfigurationRefused', 'Configure a repair executable outside every workspace folder; a branch switch can replace one inside.');
+        }
         const versions: Record<string, number> = {};
         for (const document of vscode.workspace.textDocuments) {
             const classification = classifyRootDocument(root, document.uri);

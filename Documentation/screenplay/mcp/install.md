@@ -200,7 +200,8 @@ Set `screenplay.repairs.modelRoot` to that existing physical directory and
 `screenplay.repairs.enabled` to `true`. The extension appends the root, launches
 without a shell and verifies the runtime contract. Keep the complete verified
 bundle together; do not copy just its binary or read a desktop host's private
-installation cache. This setup does not change the Copilot registration below.
+installation cache. Keep the executable outside every open workspace folder; the
+extension refuses one inside. This setup does not change the Copilot registration below.
 
 ## Choose where the model lives
 
