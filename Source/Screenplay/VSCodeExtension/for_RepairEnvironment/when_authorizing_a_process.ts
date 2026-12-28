@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { beforeEach, afterEach, it, expect, vi } from 'vitest';
+import { beforeEach, afterEach, describe, it, expect, vi } from 'vitest';
 import { should } from 'chai';
 import { RepairSourceSnapshot } from '../RepairSourceSnapshot';
 import * as fs from 'node:fs';
@@ -27,6 +27,7 @@ beforeEach(() => {
 });
 afterEach(() => {
     removeSpecFixtureDirectory(root + '-alias.play');
+    removeSpecFixtureDirectory(root + '-tools');
     removeSpecFixtureDirectory(root);
 });
 it('requires explicit User opt-in and a user-installed absolute executable', () => {
@@ -55,6 +56,53 @@ it('refuses a missing binary, a changed executable configuration and a linked ro
     const linked = path.join(root, 'linked'); fs.symlinkSync(root, linked, process.platform === 'win32' ? 'junction' : 'dir');
     host.settings.set('modelRoot', { globalValue: linked }); host.settings.set('executable', { globalValue: process.execPath });
     expect(() => checkRepairEnvironment(userRepairConfiguration())).toThrow('physical root');
+});
+describe('when the executable is reachable through a workspace folder', () => {
+    let tools: string;
+    const executable = (file: string) => { fs.writeFileSync(file, '', { mode: 0o755 }); return file; };
+    const authorize = (file: string) => { host.settings.set('executable', { globalValue: file }); return () => checkRepairEnvironment(userRepairConfiguration()); };
+    beforeEach(() => { tools = root + '-tools'; fs.mkdirSync(tools); });
+
+    it('should accept an executable beside the workspace folder', () => { expect(authorize(executable(path.join(tools, 'server')))()).toEqual({}); });
+    it('should refuse an executable inside the folder', () => { expect(authorize(executable(path.join(root, 'server')))).toThrow('outside every workspace folder'); });
+    it('should refuse an executable inside a folder added after it was approved', () => {
+        const check = authorize(executable(path.join(tools, 'server')));
+        expect(check()).toEqual({});
+        host.folders.push({ uri: { scheme: 'file', fsPath: tools } });
+        expect(check).toThrow('outside every workspace folder');
+    });
+    // Directory junctions need no privileges on Windows, unlike file symlinks.
+    const link = (target: string, file: string) => fs.symlinkSync(target, file, process.platform === 'win32' ? 'junction' : 'dir');
+    it('should refuse a link inside the folder that leads outside', () => {
+        executable(path.join(tools, 'server')); link(tools, path.join(root, 'bin'));
+        expect(authorize(path.join(root, 'bin', 'server'))).toThrow('outside every workspace folder');
+    });
+    it('should refuse a link outside the folder that leads inside', () => {
+        executable(path.join(root, 'server')); link(root, path.join(tools, 'bin'));
+        expect(authorize(path.join(tools, 'bin', 'server'))).toThrow('outside every workspace folder');
+    });
+    if (process.platform !== 'win32') { // Windows resolves '..' before links, and file symlinks need privileges there.
+        it('should refuse a parent step that leaves a link inside the folder', () => {
+            const nested = path.join(root, 'nested'); fs.mkdirSync(nested); link(nested, path.join(tools, 'bin'));
+            executable(path.join(root, 'server')); executable(path.join(tools, 'server'));
+            expect(authorize(`${tools}/bin/../server`)).toThrow('outside every workspace folder');
+        });
+        it('should refuse a differently cased path to a link inside the folder', context => {
+            const bin = path.join(root, 'bin'); fs.mkdirSync(bin);
+            fs.symlinkSync(executable(path.join(tools, 'server')), path.join(bin, 'server'));
+            const recased = path.join(path.dirname(root), path.basename(root).toUpperCase(), 'BIN', 'server');
+            if (!fs.existsSync(recased)) context.skip(); // Case-sensitive filesystem: a different, missing file.
+            expect(authorize(recased)).toThrow('outside every workspace folder');
+        });
+    }
+    if (process.platform === 'win32') it('should accept a parent step from the folder to a sibling', () => {
+        executable(path.join(tools, 'server'));
+        expect(authorize(`${root}\\..\\${path.basename(tools)}\\server`)()).toEqual({});
+    });
+    it('should ignore another workspace folder that is unavailable', () => {
+        host.folders.push({ uri: { scheme: 'file', fsPath: path.join(tools, 'disconnected') } });
+        expect(authorize(executable(path.join(tools, 'server')))()).toEqual({});
+    });
 });
 it('does not consider a saved-but-stale buffer synchronized after a successful disk apply', () => {
     const preview = { token: 'reviewed', title: 'repair', code: 'PLAY0478', files: [{ path: 'application.play', before: Buffer.from('old'), after: Buffer.from('new') }], authoring: [], executable: [], executableReady: false, droppedComments: [] };
