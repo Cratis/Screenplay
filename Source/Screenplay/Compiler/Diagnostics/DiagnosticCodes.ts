@@ -980,4 +980,5 @@ export const DiagnosticCodes = {
     ScenarioStepNeedsOneAction: 'PLAY1273',
     WorkflowStartWithoutTrigger: 'PLAY1275',
     DialogTemplateParameterNotExported: 'PLAY1276',
+    DoubtfulReadModelIdentifier: 'PLAY1277',
 } as const;

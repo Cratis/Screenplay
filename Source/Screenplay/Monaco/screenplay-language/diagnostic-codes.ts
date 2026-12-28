@@ -312,6 +312,7 @@ export const diagnosticCodes = {
     missingDialogScreenParameter: 'PLAY1245',
     dialogScreenReturnsPayload: 'PLAY1246',
     dialogTemplateParameterNotExported: 'PLAY1276',
+    doubtfulReadModelIdentifier: 'PLAY1277',
     tonedTableWithoutStatusColumn: 'PLAY1185',
     titleBindingSourceNotScreenData: 'PLAY1193',
     titleBindingUnknownProperty: 'PLAY1194',

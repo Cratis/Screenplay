@@ -56,7 +56,25 @@ Chronicle reserves `_subject`, `__subject` and `__subjects` for compliance-subje
 
 ## Keys
 
-Mark a top-level property with the trailing `key` modifier to identify an instance. Explicit keys replace inference. Without a mark, executable binding infers the identifier from one unambiguous keyed query or one `*Id` property.
+Mark a top-level property with the trailing `key` modifier to identify an instance. Explicit keys replace inference. Without a mark, executable binding infers the identifier in this order:
+
+1. The property a single-instance query is looked up `by`.
+2. The only `*Id` property, when the read model is listed.
+3. The one `*Id` property that no list is looked up `by`, when there are several. A `Product` with `productId` and `categoryId`, listed `by categoryId`, is identified by `productId`.
+
+The third rule can pick the wrong property: a `Product` with `productId` and `supplierId`, listed `by productId`, is identified by `supplierId`. The compiler warns with `PLAY1277` unless the read model's name contains the chosen property's name without `Id`, and none of the other `*Id` names. Mark the identifying property with `key` to settle it:
+
+```screenplay
+module Catalog
+  feature Products
+    slice StateView ProductList
+      readmodel Product
+        productId Uuid key
+        supplierId Uuid
+        name String
+      query ProductsById => Product[]
+        by productId Uuid
+```
 
 Each key part is required and noncollection. It cannot combine with `optional`, `generated`, `identifier` or `subject`. A single key property may have a composite type. Parts of a multipart key must be scalar. Declaration order is display order, not identity.
 
