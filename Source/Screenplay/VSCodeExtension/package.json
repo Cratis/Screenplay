@@ -128,7 +128,7 @@
                     "type": "string",
                     "default": "",
                     "scope": "machine",
-                    "markdownDescription": "Absolute path to an explicitly approved executable on this extension host (including remote hosts). User settings only; no shell or project discovery."
+                    "markdownDescription": "Absolute path to an explicitly approved executable on this extension host (including remote hosts), outside every workspace folder. User settings only; no shell or project discovery."
                 },
                 "screenplay.repairs.arguments": {
                     "type": "array",

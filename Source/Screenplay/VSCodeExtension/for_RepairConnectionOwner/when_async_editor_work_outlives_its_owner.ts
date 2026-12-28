@@ -218,7 +218,8 @@ it.each([
     ], diagnostics: [] });
     // Exercise the actual registered provider on every host with native path semantics.
     // Windows accepts casing differences; POSIX must keep differently cased files distinct.
-    vi.spyOn(path, 'relative').mockImplementation(relative);
+    // The fake keeps the host's separator, as a real platform would, so containment checks still hold.
+    vi.spyOn(path, 'relative').mockImplementation((from, to) => relative(from, to).split(relative === path.win32.relative ? '\\' : '/').join(path.sep));
     const target = path.join(host.root, 'APPLICATION.play');
     const actions = await host.provider!.provideCodeActions({
         uri: { fsPath: target }, lineAt: () => ({ text: 'module M' }),

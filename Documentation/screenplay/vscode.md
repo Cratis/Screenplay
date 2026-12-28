@@ -438,6 +438,9 @@ installed `screenplay` tool, use its absolute executable path and `["mcp"]`. For
 `cratis`, use its absolute executable path and `["screenplay", "mcp"]`. The model
 root is appended as **one argument**; do not put it in the prefix or add shell
 quotes. Workspace/folder overrides are refused even if they match User settings.
+The executable must be outside every open workspace folder, links included, because
+a branch switch could replace a binary in your checkout before you review it. Move
+such a binary elsewhere and update the setting.
 A remote extension host needs its own compatible native installation and paths
 on that host; a local binary cannot serve it. If no compatible binary exists for
 that host's OS/architecture, use local native VS Code instead. Browser and virtual

@@ -61,6 +61,10 @@ export function checkRepairEnvironment(launch: RepairLaunch, allowDirtyInspectio
         const root = fs.realpathSync.native(launch.root);
         if (!fs.statSync(root).isDirectory()) throw new RepairFailure('RootRefused', 'The selected root is not a directory.');
         if (!vscode.workspace.workspaceFolders.some(folder => contains(fs.realpathSync.native(folder.uri.fsPath), root))) throw new RepairFailure('RootRefused', 'The chosen model root must be inside this filesystem workspace.');
+        // A branch switch can replace a binary in the checkout before anyone reviews it. Checked at every dispatch, because folders can be added later.
+        if (vscode.workspace.workspaceFolders.some(folder => contains(path.resolve(folder.uri.fsPath), path.resolve(launch.executable)) || contains(physicalPath(folder.uri.fsPath), physicalPath(launch.executable)))) {
+            throw new RepairFailure('ConfigurationRefused', 'Configure a repair executable outside every workspace folder; a branch switch can replace one inside.');
+        }
         fs.accessSync(launch.executable, process.platform === 'win32' ? fs.constants.F_OK : fs.constants.X_OK);
         if (!fs.statSync(launch.executable).isFile()) throw new RepairFailure('ProcessUnavailable', 'Configured executable is not a file.');
         const versions: Record<string, number> = {};
