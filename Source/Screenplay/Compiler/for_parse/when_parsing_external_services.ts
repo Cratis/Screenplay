@@ -104,6 +104,41 @@ describe('when parsing external services', () => {
         codes(source).should.include('PLAY1279');
     });
 
+    it.each([
+        ['an unrecognised service line', 'service Api http\n  timeout 5'],
+        ['an operation without a role', 'service Api http\n  operation Put'],
+        ['a malformed header', 'service Api http\n  operation Put upsert PUT /c/{key}\n    header X-Tenant acme'],
+        ['a body line that is not "body none"', 'service Api http\n  operation Put upsert PUT /c/{key}\n    body row'],
+        ['a repeated body none', 'service Api http\n  operation Get read GET /c/{key}\n    body none\n    body none'],
+        ['a malformed grpc field', 'service Api grpc\n  operation Put upsert pkg.Rows/Put\n    key'],
+        ['a repeated grpc key', 'service Api grpc\n  operation Put upsert pkg.Rows/Put\n    key a\n    key b'],
+        ['an unknown operation line', 'service Api http\n  operation Put upsert PUT /c/{key}\n    retries 3'],
+        ['a header on a grpc operation', 'service Api grpc\n  operation Put upsert pkg.Rows/Put\n    key a\n    header X "y"'],
+        ['a read that is not a GET', 'service Api http\n  operation Get read POST /c/{key}'],
+        ['a remove that is neither DELETE nor POST', 'service Api http\n  operation Del remove PUT /c/{key}'],
+        ['an upsert that is a GET', 'service Api http\n  operation Put upsert GET /c/{key}'],
+        ['an upsert that is a DELETE', 'service Api http\n  operation Put upsert DELETE /c/{key}']
+    ])('should report %s', (_, source) => {
+        codes(source).should.include('PLAY1277');
+    });
+
+    it('should accept a remove that is a POST', () => {
+        codes('service Api http\n  allow writes\n  operation Del remove POST /c/{key}').should.not.include('PLAY1277');
+    });
+
+    it('should warn about a repeated allow writes', () => {
+        parse('service Api http\n  allow writes\n  allow writes').diagnostics.filter(d => d.code === 'PLAY1277').map(d => d.severity).should.deep.equal(['warning']);
+    });
+
+    it('should report a second external service under one sink', () => {
+        codes('sink S for readmodels\n  external A\n    replay none\n  external B\n    replay none').should.include('PLAY0931');
+    });
+
+    it('should report a repeated replay line and an unexpected line in an external block', () => {
+        codes('sink S for readmodels\n  external A\n    replay none\n    replay allowed').should.include('PLAY1279');
+        codes('sink S for readmodels\n  external A\n    timeout 5').should.include('PLAY1279');
+    });
+
     it('should report a line under a sink that is not external', () => {
         codes('sink Reporting for readmodels\n  database "x"').should.include('PLAY0931');
     });
