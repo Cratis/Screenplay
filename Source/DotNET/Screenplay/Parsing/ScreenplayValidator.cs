@@ -51,6 +51,7 @@ internal static partial class ScreenplayValidator
         ReadModelMemberTypeValidator.Validate(application, context);
         GraphValidator.Validate(application, slices, names, context);
         SinkValidator.Validate(application, slices, context);
+        ExternalServiceValidator.Validate(application, slices, context);
         SystemConfigurationValidator.Validate(application, context);
         ValidateScopedReferences(application, expansion, names, context);
         ValidatePresentation(application, context);

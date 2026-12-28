@@ -25,7 +25,7 @@ Declarations and body directives can appear in any order unless a rule below sta
 (* ============================================================ *)
 
 Document       = [ NumericPreamble ], [ DomainDecl ], [ ReactionBatchesPreamble ], [ CommandReadsPreamble ], [ TimeZoneDecl ], [ DefaultLocaleDecl ], [ PlatformDecl ], { Import | ConceptDecl | TypeDecl | RoleDecl | GroupDecl | PolicyDecl | AudienceDecl | AvailabilityDecl | RehearsalDecl | PurposeDecl | ProvideDecl
-               | PersonaDecl | UserDecl | StorylineDecl | ShapeDecl | ScreenDecl | SinkDecl | StickyNoteDecl | AuthenticationDecl | OnboardingDecl | IdentityDecl | ContextDecl | TriggerDecl | DesignSystemDecl | ThemeDecl
+               | PersonaDecl | UserDecl | StorylineDecl | ShapeDecl | ScreenDecl | SinkDecl | ServiceDecl | StickyNoteDecl | AuthenticationDecl | OnboardingDecl | IdentityDecl | ContextDecl | TriggerDecl | DesignSystemDecl | ThemeDecl
                | LayoutDecl | UiProfileDecl | BehaviorDecl | ExposureDecl | InstanceDecl
                | SystemDecl | SecretDecl | StateMachineDecl | WorkflowDecl | EventSourceDecl | ExampleDecl | Module | SeedDecl } ;
 
@@ -499,7 +499,24 @@ StorylineStep  = ( "module" | "feature" | "slice" | "command" | "event" | "readm
 (* ignoring case (PLAY0932); an unused sink warns (PLAY0938). Realization      *)
 (* metadata, never part of the executable model. Without one, everything uses *)
 (* its kind's implicit default sink.                                           *)
-SinkDecl       = "sink", Ident, "for", ( "readmodels" | "graphs" ), NL ;
+SinkDecl       = "sink", Ident, "for", ( "readmodels" | "graphs" ), NL,
+                 [ INDENT, "external", Ident, NL,
+                   INDENT, { SinkOperation | SinkReplay }, DEDENT, DEDENT ] ;
+SinkOperation  = ( "upsert" | "remove" | "read" ), Ident, NL ;
+SinkReplay     = "replay", ( "allowed" | "none" ), NL ;
+(* An external block stores the sink's read models in an external service. The
+   service must exist (PLAY1280), allow writes (PLAY1283), declare each named
+   operation with the matching role (PLAY1281, PLAY1282), and the block needs
+   upsert, read and replay (PLAY1279). Only a "for readmodels" sink may have one
+   (PLAY1284). *)
+ServiceDecl    = "service", Ident, ( "http" | "grpc" ), NL,
+                 [ INDENT, { "allow", "writes", NL | ServiceOperation }, DEDENT ] ;
+ServiceOperation = "operation", Ident, ( "upsert" | "remove" | "read" ),
+                 ( HttpVerb, "/" Route | GrpcMethod ), NL,
+                 [ INDENT, { HeaderLine | "body", "none", NL | ( "key" | "body" ), Ident, NL }, DEDENT ] ;
+HttpVerb       = "GET" | "POST" | "PUT" | "PATCH" | "DELETE" ;
+GrpcMethod     = Ident, { ".", Ident }, "/", Ident ;
+HeaderLine     = "header", Ident, StringLit, NL ;
 
 (* Authoring metadata for the domain canvases; never part of the executable model. *)
 StickyNoteDecl = "sticky", "note", "on", ( "personas" | "eventsources" | "givencontexts" | "seeddata" ), NL,

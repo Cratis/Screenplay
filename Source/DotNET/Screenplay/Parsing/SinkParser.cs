@@ -31,11 +31,7 @@ internal static partial class SinkParser
     public static SinkSyntax? ParseDeclaration(ParserContext context, SourceLine line)
     {
         var match = DeclarationRegex().Match(line.Content);
-        if (context.TryPeekChild(line.Indent, out var child))
-        {
-            context.Error(DiagnosticCodes.InvalidSinkDeclaration, "A sink is declared on one line", child.Location);
-            context.SkipBlock(line.Indent);
-        }
+        var external = ServiceParser.ParseExternal(context, line);
 
         if (!match.Success)
         {
@@ -44,7 +40,7 @@ internal static partial class SinkParser
         }
 
         var kind = match.Groups[2].Value == "graphs" ? SinkKind.Graphs : SinkKind.ReadModels;
-        return new(match.Groups[1].Value, kind, line.Location);
+        return new(match.Groups[1].Value, kind, line.Location) { External = external };
     }
 
     /// <summary>

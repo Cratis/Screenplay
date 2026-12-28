@@ -226,7 +226,7 @@ describe('when validating a document with a problem of every coded kind', () => 
         issues.push(...validateLines(['module M'], { compilerDiagnostics: nativeOnly.map(code => ({ code, severity: 'warning', message: 'C# finding', location: { line: 1, column: 1 } })) }));
         // A code can occur during parsing or later validation; retain every source instead of
         // assuming the first conformance case exercises the editor's parser-only diagnostics.
-        const routes = ['PLAY1238', 'PLAY1239', 'PLAY1246', 'PLAY0660', 'PLAY0662', 'PLAY0663', 'PLAY0664', 'PLAY0665', 'PLAY0547', 'PLAY0548', 'PLAY0549', 'PLAY0550', 'PLAY0551', 'PLAY1252', 'PLAY1253', 'PLAY1254', 'PLAY1255', 'PLAY1258', 'PLAY1265', 'PLAY1266', 'PLAY1267', 'PLAY1268', 'PLAY1277'].flatMap(code => vectors.cases.filter(vector => vector.diagnostics.some(diagnostic => diagnostic.startsWith(code + '@'))).map(vector => vector.source));
+        const routes = ['PLAY1238', 'PLAY1239', 'PLAY1246', 'PLAY0660', 'PLAY0662', 'PLAY0663', 'PLAY0664', 'PLAY0665', 'PLAY0547', 'PLAY0548', 'PLAY0549', 'PLAY0550', 'PLAY0551', 'PLAY1252', 'PLAY1253', 'PLAY1254', 'PLAY1255', 'PLAY1258', 'PLAY1265', 'PLAY1266', 'PLAY1267', 'PLAY1268', 'PLAY1289'].flatMap(code => vectors.cases.filter(vector => vector.diagnostics.some(diagnostic => diagnostic.startsWith(code + '@'))).map(vector => vector.source));
         issues.push(...routes.flatMap(lines => validateLines(lines, { compilerDiagnostics: parse(lines.join('\n')).diagnostics })));
         const authorizationRefusal = [
             'policy Access',
@@ -252,6 +252,19 @@ describe('when validating a document with a problem of every coded kind', () => 
             ['behavior Recovery', '  on click', ...nested, '  on leave', '    navigate back'],
         ];
         issues.push(...interactions.flatMap(lines => validateLines(lines, { compilerDiagnostics: parse(lines.join('\n')).diagnostics })));
+        // External services: the compiler reads every service against the sinks that name it.
+        const services = ['concept Email : String pii', 'service Api http', '  operation Put upsert PUT customers', '  operation put remove DELETE /rows/{key}', 'service api http', 'service Unused http', '  allow writes',
+            'service Ledger grpc', '  allow writes', '  operation Put upsert ledger.Accounts/Put', '    key id', '  operation Get read ledger.Accounts/Get', '  operation Del remove ledger.Accounts/Delete', '    key id',
+            'sink Store for readmodels', '  external Api', '    upsert', 'sink Missing for readmodels', '  external Nowhere', '    upsert Put', '    read Get', '    replay none',
+            'sink Wrong for readmodels', '  external Ledger', '    upsert Get', '    read Del', '    replay allowed', 'sink Graphs for graphs', '  external Ledger', '    upsert Put', '    read Get', '    replay none',
+            'sink NoWrites for readmodels', '  external Ledger', '    upsert Put', '    read Get', '    replay none', '    remove Missing',
+            'module M', '  feature F', '    slice StateView S', '      event Registered', '        email Email', '      event Removed',
+            '      readmodel Row', '        sink Wrong', '        id String key', '        email Email',
+            '      projection P => Row', '        from Registered', '          id = $eventSourceId', '          email = email', '        remove with Removed',
+            '    slice Translate T', '      capture C', '        source api', '          api Ledger', '          route /rows', '          poll 5m', '        key id', '        map', '          email = email',
+            '        append Registered', '          when email', '            email = $.email'];
+        issues.push(...validateLines(services, { compilerDiagnostics: parse(services.join('\n')).diagnostics }));
+        issues.push(...validateLines(['sink Store for readmodels', '  external Api', '    upsert', '  external Other']));
         for (const vector of vectors.cases.filter(vector => vector.diagnostics.some(diagnostic => /^PLAY033\d@/.test(diagnostic)))) {
             issues.push(...validateLines(vector.source));
         }

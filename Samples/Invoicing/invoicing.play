@@ -43,6 +43,29 @@ secret MailerSandboxApiKey
 // no sink stays in the default one.
 sink Reporting for readmodels
 
+// An external service can be the storage itself. 'LedgerApi' is the HTTP service
+// that holds the overdue invoices: nothing is materialized in Chronicle, the read
+// model is written in the shape the service expects and read back before every
+// write, so a write that changes nothing is never sent. The service grants the
+// permission to write, and each operation plays one role.
+service LedgerApi http
+  allow writes
+  operation PutOverdueInvoice upsert PUT /overdue-invoices/{key}
+    header X-Source "invoicing"
+  operation DeleteOverdueInvoice remove DELETE /overdue-invoices/{key}
+  operation GetOverdueInvoice read GET /overdue-invoices/{key}
+    body none
+
+// A sink names the service and the operations it uses. 'replay allowed' sends the
+// writes again, with the same idempotency keys, when the observer is replayed;
+// 'replay none' makes it non-replayable.
+sink Ledger for readmodels
+  external LedgerApi
+    upsert PutOverdueInvoice
+    remove DeleteOverdueInvoice
+    read GetOverdueInvoice
+    replay allowed
+
 // Facts other bounded contexts own. An import names a contract this application
 // consumes; it never resolves against another file of the same application.
 import Customers.CustomerRegistered
@@ -2950,6 +2973,7 @@ module Invoicing
       // Nothing builds this one from events - its performer composes it from
       // stored invoices, so it declares its shape and no builder points at it.
       readmodel OverdueInvoicesReadModel
+        sink Ledger
         invoiceId     InvoiceId
         tenantId      TenantId
         invoiceNumber InvoiceNumber

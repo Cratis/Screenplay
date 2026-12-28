@@ -62,7 +62,7 @@ Mark a top-level property with the trailing `key` modifier to identify an instan
 2. The only `*Id` property, when the read model is listed.
 3. The one `*Id` property that no list is looked up `by`, when there are several. A `Product` with `productId` and `categoryId`, listed `by categoryId`, is identified by `productId`.
 
-The third rule can pick the wrong property: a `Product` with `productId` and `supplierId`, listed `by productId`, is identified by `supplierId`. The compiler warns with `PLAY1277` unless the read model's name contains the chosen property's name without `Id`, and none of the other `*Id` names. Mark the identifying property with `key` to settle it:
+The third rule can pick the wrong property: a `Product` with `productId` and `supplierId`, listed `by productId`, is identified by `supplierId`. The compiler warns with `PLAY1289` unless the read model's name contains the chosen property's name without `Id`, and none of the other `*Id` names. Mark the identifying property with `key` to settle it:
 
 ```screenplay
 module Catalog

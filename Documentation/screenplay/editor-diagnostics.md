@@ -32,7 +32,7 @@ The diagnostic catalogues share the C# names and codes. A catalogue entry does n
 | PLAY1151–PLAY1164 | Both compilers report duplicate shapes, free screens, data needs, adoptions and provisions; missing or invalid provisions; and free screens not adopted by any slice. Both editors show the compiler diagnostics. |
 | PLAY1242–PLAY1245 | Both compilers check `open dialog screen` actions and toolbar dialog targets for scope, dialog fit, and missing, unknown, duplicate or conflicting key bindings. Both editors show the compiler diagnostics. |
 | PLAY1276 | Both compilers warn about a toolbar item that passes a parameter, or an `open dialog` action that passes a `with` argument, to a dialog template. Both editors show the compiler warning. |
-| PLAY1277 | Both compilers warn when a read model's identifier is inferred only because its lists are looked up by its other `*Id` properties. Both editors show the compiler warning. |
+| PLAY1289 | Both compilers warn when a read model's identifier is inferred only because its lists are looked up by its other `*Id` properties. Both editors show the compiler warning. |
 | PLAY1142 | A projection or reducer copies a `secret` concept into a read-model property. Both compilers report it; both editors forward the TypeScript check. |
 | PLAY1148 | A `tag` or `no tags` expectation is misplaced, repeated, mixed or not a literal. Both compilers report it. |
 | PLAY1220 | Both compilers warn about host-language operators or calls outside inline code and capture backtick guards. Monaco and VS Code show the shared warning. There is no automatic repair: the intended rule or inline implementation must be authored explicitly. |

@@ -103,6 +103,7 @@ internal static partial class PlayFolderMerge
 
             // Sink names are compared ignoring case across the whole application, so the validator reports duplicates.
             Sinks = [.. applications.SelectMany(application => application.Sinks)],
+            Services = [.. applications.SelectMany(application => application.Services)],
 
             // Secret names are compared ignoring case across the whole application, so the validator reports duplicates.
             Secrets = [.. applications.SelectMany(application => application.Secrets)],

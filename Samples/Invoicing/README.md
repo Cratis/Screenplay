@@ -32,6 +32,10 @@ The invoice list sends search text to `ListInvoices.search`. The query matches i
 
 `ChangeInvoiceStatus` takes an optional `note`. Marking an invoice overdue records `InvoiceMarkedOverdue`, and `produces when status == "overdue" and note != null` also records `InvoiceOverdueNoteRecorded`. The condition proves that `note` was supplied, so it can fill the event's required `note`. `MarkingAnInvoiceOverdueWithANote` and `MarkingAnInvoiceOverdueWithoutANote` show both cases. The test selects ESM v88 ([decision 0219](https://github.com/Cratis/Screenplay/blob/main/decisions/0219-presence-tests-in-production-conditions-esm-v88.md)).
 
+## An external service as a sink
+
+`service LedgerApi http` declares an external service with `allow writes` and three named operations, one for each role: `upsert`, `remove` and `read`. `sink Ledger for readmodels` names the service and the operations it uses, and says what a replay does (`replay allowed` or `replay none`). `OverdueInvoicesReadModel` chooses it with `sink Ledger`. The external service is the storage, so nothing is materialized in Chronicle, and the read operation reads previous state back. Like every sink, the declarations are realization metadata outside portable ESM.
+
 ## A named sink
 
 `sink Reporting for readmodels` declares a logical place to store read models, and `InvoiceLineReportReadModel` chooses it with `sink Reporting`. Its projection writes there and its query reads from there. Every other read model names no sink, so it uses the default sink. The deployment maps `Reporting` to real storage; the model never names a database. Like `passive`, the choice is realization metadata outside portable ESM.
@@ -213,6 +217,7 @@ queries' performers read the central bank feed, a credit bureau, an invoice regi
 | `filter status = "overdue"` under `data … via query`: show overdue invoices using a fixed query argument, preserving the query's own tenant narrowing | InvoiceList |
 | `readmodel` with explicit `passive`, consumed only by a command `reads` | InvoiceReservations |
 | `sink Reporting for readmodels` at the root and `sink Reporting` in a read model | application root, InvoiceLineReport |
+| `service LedgerApi http` with `allow writes` and `operation` lines, and `sink Ledger for readmodels` with an `external` block (`upsert`, `remove`, `read`, `replay`) | application root, InvoiceDashboard |
 | Pending `handler implementation` with hint and unconditional `produces`; attached inline/file handlers; `concurrency` | ApplyLateFee (ESM v23 result contract), ProcessInvoiceBatch, ArchiveOldInvoices, RegisterInvoice |
 | `event` with `generation 2`, `file`, `tag` (name, string, `$env`, `$context`), an `@tag` escaped property | RegisterInvoice, TagInvoice |
 | `constraint` with `unique … on`, a composite `unique a, b on`, `unique event`, `released by`, `ignore casing`, `message` | RegisterInvoice, RecordPayment |

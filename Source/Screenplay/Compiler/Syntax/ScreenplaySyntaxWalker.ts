@@ -22,6 +22,7 @@ import { ScreenPresentationSyntaxWalker } from './ScreenPresentationSyntaxWalker
 import type { SeedSyntax } from './Seeds';
 import type { ScreenProvisionSyntax, ShapeSyntax, UsesScreenSyntax } from './Shapes';
 import type { SinkSyntax } from './Sinks';
+import type { ServiceSyntax } from './Services';
 import type { StorylineStepSyntax, StorylineSyntax } from './Storylines';
 import type { ApplicationContextSyntax, ApplicationSyntax, ContextMemberSyntax, DependsOnSyntax, FeatureSyntax, FileImportSyntax, ModuleSyntax, SliceSyntax } from './Structure';
 import type { SyntaxNode } from './SyntaxNode';
@@ -68,6 +69,7 @@ export abstract class ScreenplaySyntaxWalker extends ScreenPresentationSyntaxWal
         (syntax.screens ?? []).forEach(node => this.visitScreen(node));
         (syntax.storylines ?? []).forEach(node => this.visitStoryline(node));
         (syntax.sinks ?? []).forEach(node => this.visitSink(node));
+        (syntax.services ?? []).forEach(node => this.visitService(node));
         (syntax.secrets ?? []).forEach(node => this.visitSecret(node));
         syntax.roles?.forEach(node => this.visitRole(node));
         syntax.groups?.forEach(node => this.visitGroup(node));
@@ -268,6 +270,15 @@ export abstract class ScreenplaySyntaxWalker extends ScreenPresentationSyntaxWal
 
     visitSink(syntax: SinkSyntax): void {
         this.visitNode(syntax);
+        if (syntax.external !== undefined && syntax.external !== null) this.visitNode(syntax.external);
+    }
+
+    visitService(syntax: ServiceSyntax): void {
+        this.visitNode(syntax);
+        syntax.operations.forEach(operation => {
+            this.visitNode(operation);
+            operation.headers.forEach(header => this.visitNode(header));
+        });
     }
 
     visitStickyNote(syntax: StickyNoteSyntax): void {

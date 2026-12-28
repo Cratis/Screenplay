@@ -22,6 +22,13 @@ beforeAll(async () => {
 const document = [
     'sink Reporting for readmodels',
     'sink People for graphs',
+    'service CustomersApi http',
+    '  allow writes',
+    '  operation PutCustomer upsert PUT /customers/{key}',
+    'sink Customers for readmodels',
+    '  external CustomersApi',
+    '    upsert PutCustomer',
+    '    replay allowed',
     'module M',
     '  feature F',
     '    slice StateView S',
@@ -52,8 +59,20 @@ describe('when highlighting sinks', () => {
     });
 
     it('should highlight the directive in a read model and a graph', () => {
-        isKeyword(6, 'sink').should.be.true;
-        isKeyword(9, 'sink').should.be.true;
+        isKeyword(13, 'sink').should.be.true;
+        isKeyword(16, 'sink').should.be.true;
+    });
+
+    it('should highlight a service declaration', () => {
+        isKeyword(2, 'service').should.be.true;
+        isKeyword(3, 'writes').should.be.true;
+    });
+
+    it('should highlight the external block of a sink', () => {
+        isKeyword(6, 'external').should.be.true;
+        isKeyword(7, 'upsert').should.be.true;
+        isKeyword(8, 'replay').should.be.true;
+        isKeyword(8, 'allowed').should.be.true;
     });
 
     it('should not highlight the sink name as a keyword', () => {

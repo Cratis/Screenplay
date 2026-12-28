@@ -302,11 +302,13 @@ public partial class when_freezing_legacy_source_syntax_bytes
             // vector protects it; removing that member here keeps all pre-feature bytes frozen.
             if (name == "invoicing-sample" || name == "invoicing-editor-sample")
             {
+                text = ExternalServiceSample().Replace(ExternalSinkSample().Replace(text, string.Empty), string.Empty);
                 text = text.Replace(",\"thenNoEvents\":true", string.Empty, StringComparison.Ordinal)
                     .Replace(",\"isSubject\":true", string.Empty, StringComparison.Ordinal)
 
                     // The named sink is additive realization metadata with its own conformance vector and specs.
                     .Replace(",\"sink\":\"Reporting\"", string.Empty, StringComparison.Ordinal)
+                    .Replace(",\"sink\":\"Ledger\"", string.Empty, StringComparison.Ordinal)
                     .Replace("\"sinks\":[{\"kind\":\"SinkSyntax\",\"name\":\"Reporting\",\"stores\":\"ReadModels\"}],", string.Empty, StringComparison.Ordinal)
 
                     // The samples now spell the caller as $identity, which has its own parser and printer specs;
@@ -375,6 +377,13 @@ public partial class when_freezing_legacy_source_syntax_bytes
     {
         Handler = command.Handler with { Code = command.Handler.Code with { Code = body }, PossibleEvents = null }
     } : command;
+
+    // The external service the sample stores a read model in is additive realization metadata with its own specs.
+    [GeneratedRegex("""\,\{"kind":"SinkSyntax","external":\{[^}]*\},"name":"Ledger","stores":"ReadModels"\}""", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex ExternalSinkSample();
+
+    [GeneratedRegex("""\"services\":\[\{"kind":"ServiceSyntax".*?"protocol":"Http"\}\],""", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex ExternalServiceSample();
 
     [GeneratedRegex("""\{"kind":"PropertyMappingSyntax","property":"minimumPaymentDays","source":\{"kind":"LiteralExpressionSyntax","value":\d+\}\},?""", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex ClockOffsetSampleMapping();
