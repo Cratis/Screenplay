@@ -845,7 +845,8 @@ InteractionAction = InteractionActionHeader, NL,
                     [ INDENT, { InteractionArgument | InteractionContinuation }, DEDENT ] ;
 InteractionActionHeader = "execute", QualifiedName
                         | "navigate", "to", QualifiedName | "navigate", "back"
-                        | "open", "dialog", QualifiedName | "close", "dialog"
+                        | "open", "dialog", QualifiedName | "close", "dialog" (* a dialog template receives no `with` value: PLAY1276 *)
+                        | "open", "dialog", "screen", QualifiedName (* `with` binds the screen's keys *)
                         | "refresh", QualifiedName
                         | "set", Path, "to", BindingText
                         | "notify", ( "info" | "warning" | "error" ), InteractionMessage

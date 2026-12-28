@@ -28,24 +28,12 @@ internal sealed class ScreenDialogTargetValidator(
     internal void ValidateOpen(OpenScreenDialogActionSyntax action, DeclarationScope scope) =>
         Validate(action.Screen, action.Arguments.Select(argument => (argument.Name, argument.Location)), scope, action.Location);
 
-    internal void ValidateOpenTemplate(OpenDialogActionSyntax action) =>
-        WarnUnexportedParameters(action.DialogTemplate, action.Arguments.Select(argument => (argument.Name, argument.Location)));
-
     internal void ValidateToolbar(ScreenToolbarSyntax toolbar, DeclarationScope scope)
     {
         foreach (var item in toolbar.Items)
         {
-            if (item.Kind == ToolbarItemKind.Dialog) WarnUnexportedParameters(item.Target, item.Parameters.Select(parameter => (parameter.Name, parameter.Location)));
             if (item.Kind != ToolbarItemKind.ScreenDialog) continue;
             Validate(item.Target, item.Parameters.Select(parameter => (parameter.Name, parameter.Location)), scope, item.Location);
-        }
-    }
-
-    void WarnUnexportedParameters(string template, IEnumerable<(string Name, SourceLocation Location)> parameters)
-    {
-        foreach (var (name, location) in parameters)
-        {
-            context.Warning(DiagnosticCodes.DialogTemplateParameterNotExported, $"Parameter '{name}' is left out of the UI contract - dialog template '{template}' declares no key that receives it", location);
         }
     }
 
@@ -112,8 +100,6 @@ internal sealed class ScreenDialogTargetValidator(
 
     sealed class Openers(ScreenDialogTargetValidator validator, DeclarationScope scope) : ScreenplaySyntaxWalker
     {
-        public override void VisitOpenDialogAction(OpenDialogActionSyntax syntax) => validator.ValidateOpenTemplate(syntax);
-
         public override void VisitOpenScreenDialogAction(OpenScreenDialogActionSyntax syntax) => validator.ValidateOpen(syntax, scope);
 
         public override void VisitScreenToolbar(ScreenToolbarSyntax syntax)

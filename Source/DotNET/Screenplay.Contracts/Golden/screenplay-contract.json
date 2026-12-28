@@ -138466,10 +138466,10 @@
       "severities": [
         "warning"
       ],
-      "title": "A toolbar item passes a parameter to a dialog template, which declares no key that receives it, so the UI contract leaves the value out.",
+      "title": "A value is passed to a dialog template, which declares no key that receives it, so the UI contract leaves the value out.",
       "reserved": false,
       "retired": false,
-      "hint": "To pass a key, open a screen with \u0027item \u003Cname\u003E dialog screen \u003CScreen\u003E\u0027. Otherwise remove the parameter."
+      "hint": "To pass a key, open a screen with \u0027open dialog screen \u003CScreen\u003E\u0027 or \u0027item \u003Cname\u003E dialog screen \u003CScreen\u003E\u0027. Otherwise remove the argument or parameter."
     },
     {
       "code": "PLAY1277",

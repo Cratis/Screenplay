@@ -4,6 +4,7 @@
 import { PropertySyntax, ReadModelSyntax } from '../Syntax/Declarations';
 import { QuerySyntax } from '../Syntax/Queries';
 import { SliceSyntax } from '../Syntax/Structure';
+import { ordinalIgnoreCaseKey } from '../Text/ordinalIgnoreCaseKey';
 
 export function identifierNames(model: ReadModelSyntax, owner: SliceSyntax): readonly string[] {
     const explicit = model.properties.filter(property => property.isKey).map(property => property.name);
@@ -27,7 +28,7 @@ export function doubtfulIdentifier(model: ReadModelSyntax, owner: SliceSyntax): 
 }
 
 function isNamedAfter(model: ReadModelSyntax, identifier: string): boolean {
-    return model.name.toLowerCase().includes(identifier.slice(0, -2).toLowerCase());
+    return ordinalIgnoreCaseKey(model.name).includes(ordinalIgnoreCaseKey(identifier.slice(0, -2)));
 }
 
 function queriesReturning(model: ReadModelSyntax, owner: SliceSyntax): readonly QuerySyntax[] {
