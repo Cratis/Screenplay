@@ -70,6 +70,7 @@ import { validateProjectionTemplates } from './Parsing/ProjectionTemplateValidat
 import { validateReadModelKeys } from './Parsing/ReadModelKeyValidator';
 import { validateGraphs } from './Parsing/GraphValidator';
 import { validateSinks } from './Parsing/Sinks';
+import { validateExternalServices } from './Parsing/Services';
 import { validateSlicePlacements } from './Parsing/SlicePlacementValidator';
 import { validateReadModelMemberTypes } from './Parsing/ReadModelMemberTypeValidator';
 import { validateReactionRefusals } from './Parsing/ReactionRefusalValidator';
@@ -200,6 +201,7 @@ function validateApplicationContracts(value: ApplicationSyntax, context: ParserC
     validateReadModelMemberTypes(value, context);
     validateGraphs(value, context);
     validateSinks(value, context);
+    validateExternalServices(value, context);
     validateSpecificationConsistency(declarations, shapes, context, true);
     validateSpecificationQueryActions(declarations, context);
     validateReactionRefusals(value, context);

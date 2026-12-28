@@ -81,7 +81,7 @@ export function contestedPaths(input: readonly ContestDocument[]): ReadonlySet<s
     const shared = (names: (value: ApplicationSyntax) => readonly string[]) => contests.shareNames(documents.map(document => [document.path, names(document.value)] as const));
     // Concepts and types share one namespace.
     shared(value => [...lowerNames(value.concepts), ...lowerNames(value.types)]);
-    for (const kind of ['personas', 'users', 'storylines', 'shapes', 'policies', 'stateMachines', 'workflows', 'purposes', 'audiences', 'availabilities', 'layouts', 'themes', 'rehearsals', 'roles', 'groups', 'systems', 'eventSources', 'sinks'] as const) {
+    for (const kind of ['personas', 'users', 'storylines', 'shapes', 'policies', 'stateMachines', 'workflows', 'purposes', 'audiences', 'availabilities', 'layouts', 'themes', 'rehearsals', 'roles', 'groups', 'systems', 'eventSources', 'sinks', 'services'] as const) {
         shared(value => lowerNames(value[kind] as readonly Named[] | undefined));
     }
     const slices = (value: ApplicationSyntax) => slicesOf(value.modules.flatMap(module => module.features));

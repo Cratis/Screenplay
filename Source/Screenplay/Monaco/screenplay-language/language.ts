@@ -37,6 +37,7 @@ export const constructKeywords = [
     'storyline',
     'uses',
     'sink',
+    'service',
     'sticky',
     'authentication',
     'agents',

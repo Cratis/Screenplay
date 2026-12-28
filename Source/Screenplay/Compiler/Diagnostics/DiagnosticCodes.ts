@@ -980,4 +980,17 @@ export const DiagnosticCodes = {
     ScenarioStepNeedsOneAction: 'PLAY1273',
     WorkflowStartWithoutTrigger: 'PLAY1275',
     DialogTemplateParameterNotExported: 'PLAY1276',
+    // External services as sinks: both compilers read the declarations and report every code.
+    InvalidExternalService: 'PLAY1277',
+    DuplicateExternalService: 'PLAY1278',
+    InvalidExternalSink: 'PLAY1279',
+    UnknownExternalService: 'PLAY1280',
+    UnknownServiceOperation: 'PLAY1281',
+    ServiceOperationRoleMismatch: 'PLAY1282',
+    ExternalServiceWritesNotAllowed: 'PLAY1283',
+    ExternalSinkNotForReadModels: 'PLAY1284',
+    ExternalSinkComplianceReadModel: 'PLAY1285',
+    ExternalSinkRemovalRefused: 'PLAY1286',
+    ServiceCapturedAndWritten: 'PLAY1287',
+    UnusedExternalService: 'PLAY1288',
 } as const;

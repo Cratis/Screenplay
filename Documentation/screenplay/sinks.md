@@ -92,6 +92,93 @@ Because the ESM revision does not change when a sink changes, a renderer must in
 
 In the syntax tree, `ApplicationSyntax.Sinks` holds the declarations (`SinkSyntax` with `name` and `stores`), and `ReadModelSyntax.Sink` and `GraphSyntax.Sink` hold the chosen name. Syntax JSON omits all three when they are empty, so models without sinks serialize exactly as before. Older tools reject syntax JSON that carries them, because their reader refuses unknown members.
 
+## Store read models in an external service
+
+A sink can name an **external HTTP or gRPC service** as its storage. The external service is the storage: nothing is materialized in Chronicle, and the read model is stored in the shape the service expects. Before this, external services were read-only, because a [capture](captures.md) only polls them. A sink with an `external` block writes to one. The feature covers read models built by projections and reducers; graphs are refused (`PLAY1284`).
+
+Declare the service with its protocol, the permission to write and its named operations, then name the service and the operations a sink uses:
+
+```screenplay
+service CustomersApi http
+  allow writes
+  operation PutCustomer    upsert PUT    /customers/{key}
+    header X-Tenant "acme"
+  operation DeleteCustomer remove DELETE /customers/{key}
+  operation GetCustomer    read   GET    /customers/{key}
+    body none
+
+sink Customers for readmodels
+  external CustomersApi
+    upsert PutCustomer
+    remove DeleteCustomer
+    read   GetCustomer
+    replay allowed
+```
+
+```screenplay
+service Ledger grpc
+  allow writes
+  operation PutAccount    upsert ledger.Accounts/Put
+    key  accountId
+    body account
+  operation DeleteAccount remove ledger.Accounts/Delete
+    key accountId
+  operation GetAccount    read   ledger.Accounts/Get
+    key accountId
+
+sink Accounts for readmodels
+  external Ledger
+    upsert PutAccount
+    remove DeleteAccount
+    read   GetAccount
+    replay none
+```
+
+A read model then chooses the sink with `sink Customers`, like any other sink.
+
+### The service
+
+`service <Name> http|grpc` is declared once at the application root. Names are unique across the application, compared ignoring case (`PLAY1278`). Under it:
+
+| Line | Meaning |
+| --- | --- |
+| `allow writes` | The per-service write permission. Without it no sink may write to the service (`PLAY1283`). |
+| `operation <Name> upsert\|remove\|read <target>` | A named operation that plays one role. |
+
+An HTTP target is a verb and a route relative to the service, with a `{key}` placeholder that the read model's key replaces: `PUT /customers/{key}`. An `upsert` is `PUT`, `POST` or `PATCH`, a `remove` is `DELETE` or `POST` and a `read` is `GET`. Under an HTTP operation, `header <Name> "<value>"` adds a header, and `body none` sends no body; every other operation sends the read model as its body.
+
+A gRPC target is a unary method, `package.Service/Method`. Under it, `key <field>` names the request field that carries the key, which `read` and `remove` need, and `body <field>` names the request field that carries the read model; without it the read model is the request message.
+
+### The sink
+
+`external <Service>` names the service and holds the operations the sink uses, each declared on that service with the matching role:
+
+| Line | Meaning |
+| --- | --- |
+| `upsert <Operation>` | Writes the current state of one read model instance. Required. |
+| `remove <Operation>` | Removes one instance. Without it, a projection that removes instances of the read model is refused (`PLAY1286`). |
+| `read <Operation>` | Reads one instance back. Required: the service is the only copy of the state, so a stateful read model or reducer reads its previous state through it, and the computed state is compared with what was read before anything is written. |
+| `replay allowed\|none` | What replaying the observer does. Required. |
+
+`replay allowed` sends the writes again with the same idempotency keys. `replay none` makes the observer non-replayable, for projections and reducers alike, because the external service is the only copy of the state.
+
+### What the platform does for you
+
+- **Idempotency.** Every call carries a stable idempotency key and the correlation id.
+- **No echoes.** The computed state is compared with the state read back, on the read model's properties only, and written only when they differ. A change that returns through a capture ends there. When a capture polls a service a sink also writes, the compiler reports `PLAY1287`, and a causation chain that repeats the same service and key parks the partition.
+- **No compliance data.** A read model with a property typed with a `pii` or `secret` concept is refused (`PLAY1285`), and the deployment's destination policy applies to writes.
+
+### In the model
+
+The service and the `external` block are realization metadata like the rest of a sink: the ESM bytes and revision do not change, the compiler reports each service with `PLAY0270` and a compilation carries them beside the ESM:
+
+| `SemanticCompilation` member | Type | Holds |
+| --- | --- | --- |
+| `ExternalServices` | `ImmutableArray<SemanticExternalService>` | Each service's `Name`, `Protocol`, `AllowsWrites` and `Operations` (`Name`, `Role`, `Method`, `Route`, `Headers`, `SendsBody`, `KeyField`, `BodyField`), in declaration order. |
+| `Sinks` | `ImmutableArray<SemanticSink>` | A sink that names a service carries `External` with `Service`, `Upsert`, `Remove`, `Read` and `Replay` (`Allowed` or `None`). |
+
+A renderer includes them in its hashed render input. In the syntax tree, `ApplicationSyntax.Services` holds the `ServiceSyntax` declarations and `SinkSyntax.External` the `ExternalSinkSyntax` block; syntax JSON omits both when empty. The design is [decision 0222](../../decisions/0222-external-services-as-sinks.md).
+
 ## Stores and event models
 
 A sink places read models and graphs; it never holds events. A Screenplay application is one event store and one event model. A separate document store is a named sink. A separate event store or event model is a separate application, reached through [public events](events.md) declared `from "<store>"`. There is no store declaration, and appending to two event stores from one command cannot be expressed. See [decision 0212](../../decisions/0212-backend-store-scope-is-the-application-boundary.md).
@@ -114,4 +201,4 @@ Renaming a sink with `propose-rename` renames its declaration and every `sink` l
 | `PLAY0938` | Warning | No read model or graph names a declared sink. |
 | `PLAY0939` | Warning | A read model's property `sink` has a type that differs only in case from a declared sink. |
 
-Both the C# and the TypeScript compiler report all of them. See the [diagnostics catalogue](diagnostics.md#sinks).
+External services add `PLAY1277` to `PLAY1288`, listed in the [diagnostics catalogue](diagnostics.md#external-services). Both the C# and the TypeScript compiler report all of them. See the [diagnostics catalogue](diagnostics.md#sinks).
