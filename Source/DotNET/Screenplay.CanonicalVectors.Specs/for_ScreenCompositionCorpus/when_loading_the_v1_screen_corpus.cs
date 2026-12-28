@@ -46,7 +46,7 @@ public class when_loading_the_v1_screen_corpus : Specification
     [Fact]
     void should_fail_backend_esm_admission_with_the_expected_diagnostics()
     {
-        var boundary = ActionSubjectAdvisories.WithoutAdvisories(_diagnostics);
+        var boundary = WithoutUnpinnedWarnings(_diagnostics);
         ((string[])[.. boundary.Select(diagnostic => diagnostic.Code)]).ShouldEqual([.. _corpus.EsmDiagnostics.Select(diagnostic => diagnostic.Code)]);
         ((string[])[.. boundary.Select(diagnostic => diagnostic.Message)]).ShouldEqual([.. _corpus.EsmDiagnostics.Select(diagnostic => diagnostic.Message)]);
     }
@@ -56,9 +56,20 @@ public class when_loading_the_v1_screen_corpus : Specification
     {
         foreach (var form in _corpus.SourceForms)
         {
-            var diagnostics = ActionSubjectAdvisories.WithoutAdvisories(CompileForExecutableModel(form));
+            var diagnostics = WithoutUnpinnedWarnings(CompileForExecutableModel(form));
             ((string[])[.. diagnostics.Select(diagnostic => diagnostic.Code).Order()]).ShouldEqual([.. _corpus.EsmDiagnostics.Select(diagnostic => diagnostic.Code).Order()]);
             ((string[])[.. diagnostics.Select(diagnostic => diagnostic.Message).Order()]).ShouldEqual([.. _corpus.EsmDiagnostics.Select(diagnostic => diagnostic.Message).Order()]);
+        }
+    }
+
+    [Fact]
+    void should_warn_in_every_source_form_about_the_value_passed_to_a_dialog_template()
+    {
+        foreach (var form in _corpus.SourceForms)
+        {
+            var warning = CompileForExecutableModel(form).Single(IsDialogTemplateValue);
+            warning.Severity.ShouldEqual(DiagnosticSeverity.Warning);
+            warning.Message.ShouldContain("'workItemId'");
         }
     }
 
@@ -361,6 +372,12 @@ public class when_loading_the_v1_screen_corpus : Specification
             assertionPaths.ShouldContain(path);
         }
     }
+
+    // The published v1 corpus stays frozen; warnings added to the language after it are asserted on their own.
+    static Diagnostic[] WithoutUnpinnedWarnings(IEnumerable<Diagnostic> diagnostics) =>
+        [.. ActionSubjectAdvisories.WithoutAdvisories(diagnostics).Where(diagnostic => !IsDialogTemplateValue(diagnostic))];
+
+    static bool IsDialogTemplateValue(Diagnostic diagnostic) => diagnostic.Code == DiagnosticCodes.DialogTemplateParameterNotExported;
 
     static IEnumerable<Diagnostic> CompileForExecutableModel(CanonicalCorpusSourceForm form)
     {
