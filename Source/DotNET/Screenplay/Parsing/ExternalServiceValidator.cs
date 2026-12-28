@@ -84,7 +84,7 @@ internal static class ExternalServiceValidator
 
             if (service.Protocol == ServiceProtocol.Http)
             {
-                if (operation.Route is not null && !operation.Route.Contains("{key}", StringComparison.Ordinal))
+                if (operation.Route?.Contains("{key}", StringComparison.Ordinal) == false)
                 {
                     context.Error(DiagnosticCodes.InvalidExternalService, $"Operation '{operation.Name}' of service '{service.Name}' needs a '{{key}}' placeholder in its route '{operation.Route}'", operation.Location);
                 }
@@ -99,7 +99,7 @@ internal static class ExternalServiceValidator
                     context.Error(DiagnosticCodes.InvalidExternalService, $"Remove operation '{operation.Name}' of service '{service.Name}' must use DELETE or POST", operation.Location);
                 }
 
-                if (operation.Role == ServiceOperationRole.Upsert && operation.Method is "GET" or "DELETE")
+                if (operation.Role == ServiceOperationRole.Upsert && (operation.Method == "GET" || operation.Method == "DELETE"))
                 {
                     context.Error(DiagnosticCodes.InvalidExternalService, $"Upsert operation '{operation.Name}' of service '{service.Name}' must use PUT, POST or PATCH", operation.Location);
                 }
@@ -167,7 +167,7 @@ internal static class ExternalServiceValidator
 
     static HashSet<string> PersonalTypes(ApplicationSyntax application) =>
         application.Concepts
-            .Where(concept => concept.Attributes.Any(attribute => attribute.Name is ConceptAttributeSyntax.Pii or ConceptAttributeSyntax.Sensitive))
+            .Where(concept => concept.Attributes.Any(attribute => attribute.Name == ConceptAttributeSyntax.Pii || attribute.Name == ConceptAttributeSyntax.Sensitive))
             .Select(concept => concept.Name)
             .ToHashSet(StringComparer.Ordinal);
 

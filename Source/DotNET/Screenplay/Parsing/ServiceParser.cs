@@ -127,7 +127,7 @@ internal static partial class ServiceParser
             context.Reader.TakeSignificant();
             context.SkipBlock(line.Indent);
             var keyword = LineText.FirstWord(line.Content);
-            if (keyword is "upsert" or "remove" or "read")
+            if (keyword == "upsert" || keyword == "remove" || keyword == "read")
             {
                 var match = OperationReferenceRegex().Match(line.Content);
                 if (!match.Success)
