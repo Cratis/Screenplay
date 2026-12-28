@@ -238,6 +238,7 @@ export const diagnosticGuidance: Readonly<Record<string, DiagnosticGuidance>> = 
     PLAY1274: {"hint": "Place the slot in the arrangement, or use a slot the arrangement places."},
     PLAY1275: {"hint": "Add 'trigger when <StateMachine> enters <State>' or a manual trigger to the workflow."},
     PLAY1276: {"hint": "To pass a key, open a screen with 'item <name> dialog screen <Screen>'. Otherwise remove the parameter."},
+    PLAY1277: {"hint": "Mark the property that identifies the read model with 'key'."},
 };
 
 export const indentedRequirementMessage: DiagnosticGuidance = { example: 'require quantity > 0\n  message "Quantity must be positive"' };

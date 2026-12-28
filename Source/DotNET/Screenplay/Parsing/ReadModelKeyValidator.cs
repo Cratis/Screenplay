@@ -17,6 +17,7 @@ internal static partial class ReadModelKeyValidator
         var allowed = new HashSet<PropertySyntax>(models.SelectMany(model => model.Properties), ReferenceEqualityComparer.Instance);
         var owners = new KeyOwners(allowed, context);
         owners.VisitApplication(application);
+        WarnOnDoubtfulIdentifiers(declarations, context);
         if (!owners.RequiresLookups) return;
         ReadModelProjectionKeys.Validate(application, declarations, context);
         var checks = new KeyChecks(declarations, context);
@@ -32,6 +33,21 @@ internal static partial class ReadModelKeyValidator
             checks.ValidateScreens(slice, scope);
         }
         checks.ValidateForms(application);
+    }
+
+    static void WarnOnDoubtfulIdentifiers(ConsistencyDeclarations declarations, ParserContext context)
+    {
+        foreach (var (slice, _) in declarations.Slices)
+        {
+            foreach (var model in slice.ReadModels ?? [])
+            {
+                if (ReadModelIdentity.DoubtfulIdentifier(slice, model) is not { } doubtful) continue;
+                context.Warning(
+                    DiagnosticCodes.DoubtfulReadModelIdentifier,
+                    $"Read model '{model.Name}' is identified by '{doubtful.Chosen.Name}' only because its lists are looked up by {string.Join(", ", doubtful.LeftOut.Select(name => $"'{name}'"))} - mark the identifying property with 'key'",
+                    doubtful.Chosen.Location);
+            }
+        }
     }
 
     private sealed partial class KeyChecks(ConsistencyDeclarations declarations, ParserContext context)

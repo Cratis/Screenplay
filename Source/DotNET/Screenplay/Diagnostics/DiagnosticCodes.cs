@@ -5300,4 +5300,8 @@ public static class DiagnosticCodes
     /// <summary>A toolbar item passes a parameter to a dialog template, which declares no key that receives it, so the UI contract leaves the value out.</summary>
     [DiagnosticHint("To pass a key, open a screen with 'item <name> dialog screen <Screen>'. Otherwise remove the parameter.")]
     public const string DialogTemplateParameterNotExported = "PLAY1276";
+
+    /// <summary>A read model's identifier is inferred only because its lists are looked up by its other '*Id' properties.</summary>
+    [DiagnosticHint("Mark the property that identifies the read model with 'key'.")]
+    public const string DoubtfulReadModelIdentifier = "PLAY1277";
 }

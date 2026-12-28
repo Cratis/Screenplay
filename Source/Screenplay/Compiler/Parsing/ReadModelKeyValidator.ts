@@ -19,6 +19,7 @@ import { TriggerDataSyntax } from '../Syntax/TriggerDataSyntax';
 import { declarationGroups } from './DeclarationGroups';
 import { ParserContext } from './ParserContext';
 import { ProjectionShapes } from './ProjectionShapes';
+import { doubtfulIdentifier } from './ReadModelIdentity';
 import { queriesOf, ReadModelKeyShapes } from './ReadModelKeyShapes';
 import { ReadModelProjectionKeys, requiredKeySource } from './ReadModelProjectionKeys';
 import { RefusalDeclarations } from './RefusalDeclarations';
@@ -28,6 +29,7 @@ export function validateReadModelKeys(application: ApplicationSyntax, declaratio
     const models = declarations.slices.flatMap(({ slice }) => slice.readModels);
     const owners = new KeyOwners(new Set(models.flatMap(model => model.properties)), context);
     owners.visitApplication(application);
+    warnOnDoubtfulIdentifiers(declarations, context);
     if (!owners.requiresLookups) return;
     const keys = new ReadModelKeyShapes(declarations, shapes);
     new ReadModelProjectionKeys(declarations, shapes, keys, context).validate();
@@ -38,6 +40,15 @@ export function validateReadModelKeys(application: ApplicationSyntax, declaratio
         checks.reads(slice, scope);
         for (const specification of slice.specifications) checks.specification(specification, scope);
         for (const screen of slice.screens) checks.screen(screen, scope);
+    }
+}
+
+function warnOnDoubtfulIdentifiers(declarations: RefusalDeclarations, context: ParserContext): void {
+    for (const { slice } of declarations.slices) for (const model of slice.readModels) {
+        const doubtful = doubtfulIdentifier(model, slice);
+        if (doubtful === undefined) continue;
+        const leftOut = doubtful.leftOut.map(name => `'${name}'`).join(', ');
+        context.warning(DiagnosticCodes.DoubtfulReadModelIdentifier, `Read model '${model.name}' is identified by '${doubtful.chosen.name}' only because its lists are looked up by ${leftOut} - mark the identifying property with 'key'`, doubtful.chosen.location);
     }
 }
 
