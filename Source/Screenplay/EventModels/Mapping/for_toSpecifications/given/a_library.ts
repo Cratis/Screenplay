@@ -46,8 +46,6 @@ module Library
         bookId Uuid
         title String
         onLoan Bool
-      readmodel ShelfLabel
-        title String
       projection AvailableBooks => AvailableBook
         from BookAddedToCatalog
           bookId = $eventSourceId
@@ -78,6 +76,9 @@ module Library
           title = "The Quiet Archive"
         then readmodel ShelfLabel
           title = "The Quiet Archive"
+    slice StateView ShelfLabels
+      readmodel ShelfLabel
+        title String
     slice Automation NotifyOnLoan
       reaction LoanNotifier
         when BookLent
