@@ -85,8 +85,8 @@ function elementsOf(document: EventModelDocument): Elements {
         feature.subFeatures.forEach(addFeature);
     };
     const addSlice = (slice: SliceDocument) => {
-        add(slice, ['command', 'readModel', 'externalEvents', 'events']);
-        [slice.command, slice.readModel].forEach(item => item && add(item, []));
+        add(slice, ['command', 'readModel', 'additionalReadModels', 'externalEvents', 'events']);
+        [slice.command, slice.readModel, ...slice.additionalReadModels ?? []].forEach(item => item && add(item, []));
         [...slice.externalEvents, ...slice.events].forEach(item => add(item, []));
     };
     for (const collection of document.collections) {

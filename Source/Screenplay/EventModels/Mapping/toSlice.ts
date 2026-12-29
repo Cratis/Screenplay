@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { dependencySourcesOf, eventDeclarations, CommandSyntax, ConditionSyntax, EventVisibility, QueryParameterSyntax, SliceSyntax } from '@cratis/screenplay-compiler';
+import { dependencySourcesOf, eventDeclarations, CommandSyntax, ConditionSyntax, EventVisibility, ProjectionSyntax, QueryParameterSyntax, SliceSyntax } from '@cratis/screenplay-compiler';
 import {
     CommandItemDocument, EventItemDocument, EventItemVisibility, QueryItemDocument, QueryParameterType, ReadModelItemDocument, SliceAnnotationDocument, SliceDocument, SliceStatus, SliceType,
 } from '../Document/EventModelDocument';
@@ -28,7 +28,7 @@ const sliceTypes: Record<SliceSyntax['type'], number> = {
 };
 
 // One slice as the board draws it - the port of Studio's SliceSyntaxVisitor. A State View has no command
-// and shows its read model; every slice that is not a State Change also shows the events it produces through
+// and shows its read models; every slice that is not a State Change also shows the events it produces through
 // its reactions and captures, and the events it consumes, pointing back at the slice that produces each. An
 // automation shows the command it invokes, and a translation what its captures read.
 export function toSlice(slice: SliceSyntax, scope: SliceScope, sortOrder: number, owners: EventOwners, audience: readonly string[], gateNote: string | null = null): SliceDocument {
@@ -36,6 +36,7 @@ export function toSlice(slice: SliceSyntax, scope: SliceScope, sortOrder: number
     const isStateView = slice.type === 'StateView';
     const command = isStateView ? undefined : commandOf(slice, scope, owners);
     const readModel = isStateView ? readModelOf(slice, scope, owners) : undefined;
+    const additionalReadModels = readModel === undefined ? [] : additionalReadModelsOf(slice, scope, owners, readModel.name);
     const document: SliceDocument = {
         id: scope.id,
         name: slice.name,
@@ -49,7 +50,7 @@ export function toSlice(slice: SliceSyntax, scope: SliceScope, sortOrder: number
         events: eventsOf(slice, scope, owners),
         queries: queriesOf(slice, scope, owners),
         actors: toUserExperience(slice.screens, audience),
-        specifications: toSpecifications(slice.specifications, scope, owners, command?.id, readModel),
+        specifications: toSpecifications(slice.specifications, scope, owners, command?.id, readModel === undefined ? [] : [readModel, ...additionalReadModels]),
         commentCount: 0,
     };
     if (slice.direction != null) document.direction = slice.direction;
@@ -60,6 +61,9 @@ export function toSlice(slice: SliceSyntax, scope: SliceScope, sortOrder: number
     }
     if (readModel !== undefined) {
         document.readModel = readModel;
+    }
+    if (additionalReadModels.length > 0) {
+        document.additionalReadModels = additionalReadModels;
     }
     const trigger = slice.type === 'Automation' || slice.type === 'Translate'
         ? toAutomationTrigger(slice.reactions, owners) ?? (slice.captures.length > 0 ? toCaptureTrigger(slice.captures[0]) : undefined)
@@ -124,7 +128,7 @@ function placedEvents(slice: SliceSyntax, scope: SliceScope, owners: EventOwners
         });
 }
 
-// The board draws one read model per slice, so a read model the slice shows is listed on the slice instead.
+// A read model the slice only shows belongs to another slice, so it is listed on the slice instead of drawn.
 function readModelPlacementAnnotations(slice: SliceSyntax): SliceAnnotationDocument[] {
     return (slice.placements ?? [])
         .filter(placement => placement.syntaxKind === 'ReadModel')
@@ -178,6 +182,21 @@ function readModelOf(slice: SliceSyntax, scope: SliceScope, owners: EventOwners)
     if (name === undefined || name.length === 0) {
         return undefined;
     }
+    return readModelNamed(slice, scope, owners, name, projection);
+}
+
+// The other read models a State View builds or declares, in source order: projections first, then graphs, then declarations.
+function additionalReadModelsOf(slice: SliceSyntax, scope: SliceScope, owners: EventOwners, primary: string): ReadModelItemDocument[] {
+    const seen = new Set([primary]);
+    const isNew = (name: string | null): name is string => name !== null && name.length > 0 && !seen.has(name) && seen.add(name) !== undefined;
+    return [
+        ...slice.projections.flatMap(projection => isNew(projection.readModel) ? [readModelNamed(slice, scope, owners, projection.readModel, projection)] : []),
+        ...(slice.graphProjections ?? []).flatMap(projection => isNew(projection.graph) ? [graphReadModelOf(slice, scope, projection.graph)] : []),
+        ...slice.readModels.flatMap(readModel => isNew(readModel.name) ? [readModelNamed(slice, scope, owners, readModel.name)] : []),
+    ];
+}
+
+function readModelNamed(slice: SliceSyntax, scope: SliceScope, owners: EventOwners, name: string, projection?: ProjectionSyntax): ReadModelItemDocument {
     const declared = slice.readModels.find(readModel => readModel.name === name);
     return {
         id: scope.idOf('readmodel', name),

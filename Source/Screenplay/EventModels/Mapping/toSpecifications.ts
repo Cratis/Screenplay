@@ -14,15 +14,18 @@ import { SliceScope } from './SliceScope';
 // or a context expression names something resolved while the application runs, so it is carried as written.
 // A State Change slice's own command is drawn once by the board: a specification's When that names it - by
 // name, or by the id it points at - is that same card, with the values the specification sets on it.
-// An appended event is the board's When event, the only card in that row. A fixture of the slice's own
-// read model is the board's given or then read model, its values on that card; every other fixture - of
-// another read model, a second one, or an 'exactly' match the card cannot say - stays in the title.
+// An appended event is the board's When event, the only card in that row. The first fixture of one of the
+// slice's own read models, its main one before the others, is the board's given or then read model, its values
+// on that card; every other fixture - of another read model, a second one, or an 'exactly' match the card cannot say - stays in the title.
 export function toSpecifications(
     specifications: readonly SpecificationSyntax[], scope: SliceScope, owners: EventOwners, commandId: string | undefined,
-    readModel?: Pick<ReadModelItemDocument, 'id' | 'name'>): SliceSpecificationDocument[] {
+    readModels: readonly Pick<ReadModelItemDocument, 'id' | 'name'>[] = []): SliceSpecificationDocument[] {
     return specifications.map(specification => {
-        const givenOnCard = specification.givenReadModels.find(model => model.name === readModel?.name);
-        const thenOnCard = specification.thenReadModels.find(model => model.name === readModel?.name && !model.exactly);
+        const givenReadModel = readModels.find(readModel => specification.givenReadModels.some(model => model.name === readModel.name));
+        const givenOnCard = specification.givenReadModels.find(model => model.name === givenReadModel?.name);
+        const expected = specification.thenReadModels.filter(model => !model.exactly);
+        const thenReadModel = readModels.find(readModel => expected.some(model => model.name === readModel.name));
+        const thenOnCard = expected.find(model => model.name === thenReadModel?.name);
         const query = specification.when === null ? performedQuery(specification) : undefined;
         const at = (kind: string, index: number) => scope.idOf(`specification:${specification.name}:${kind}`, String(index));
         const step = (event: SpecificationEventSyntax, kind: string, index: number): SpecificationStepDocument => ({
@@ -50,11 +53,11 @@ export function toSpecifications(
         if (specification.givenReadModels.length) {
             metadata.givenReadModels = specification.givenReadModels.map(model => ({ name: model.name, values: valuesOf(model.properties), exactly: model.exactly }));
         }
-        if (givenOnCard !== undefined) document.givenReadModel = readModelOf(givenOnCard, at('given readmodel', 0), readModel!);
+        if (givenOnCard !== undefined) document.givenReadModel = readModelOf(givenOnCard, at('given readmodel', 0), givenReadModel!);
         if (specification.thenReadModels.length) {
             metadata.thenReadModels = specification.thenReadModels.map(model => ({ name: model.name, values: valuesOf(model.properties), exactly: model.exactly }));
         }
-        if (thenOnCard !== undefined) document.thenReadModel = readModelOf(thenOnCard, at('then readmodel', 0), readModel!);
+        if (thenOnCard !== undefined) document.thenReadModel = readModelOf(thenOnCard, at('then readmodel', 0), thenReadModel!);
         if (specification.whenAppended !== null) {
             const appended = specification.whenAppended;
             document.whenEvent = { id: at('when', 0), name: factName(appended), eventId: owners.idFor(appended.eventType) ?? emptyGuid, values: valuesOf(appended.values) };

@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { DayOfWeek, ReactionSyntax, TriggerSourceSyntax } from '@cratis/screenplay-compiler';
+import { DayOfWeek, ReactionSyntax, ReactionTriggerSyntax, TriggerSourceSyntax } from '@cratis/screenplay-compiler';
 import { AutomationTriggerDocument, AutomationTriggerType } from '../Document/EventModelDocument';
 import { EventOwners } from './EventOwners';
 
@@ -9,15 +9,20 @@ import { EventOwners } from './EventOwners';
 const days: readonly DayOfWeek[] = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 // What sets an automation or a translation off, as the board shows it: the first trigger of its first
-// reaction. A slice the board draws one trigger for may declare several; the rest are still in the source.
+// reaction. The board draws one trigger per slice, so its description lists the other triggers and reactions.
 export function toAutomationTrigger(reactions: readonly ReactionSyntax[], owners: EventOwners): AutomationTriggerDocument | undefined {
     const reaction = reactions[0];
     const trigger = reaction?.triggers[0];
     if (trigger === undefined) {
         return undefined;
     }
-    const description = [trigger.description ?? reaction.description ?? describe(trigger.source),
-        reaction.from ? `Observes ${reaction.from.eventSource}${reaction.from.stream ? `.${reaction.from.stream}` : ''}` : ''].filter(Boolean).join('\n');
+    const description = [
+        trigger.description ?? reaction.description ?? describe(trigger.source),
+        trigger.description ? reaction.description : '',
+        observes(reaction),
+        ...reaction.triggers.slice(1).map(describeTrigger),
+        ...reactions.slice(1).flatMap(describeReaction),
+    ].filter(Boolean).join('\n');
     const source = trigger.source;
     if (source.kind === 'NamedTriggerSourceSyntax') {
         const eventId = owners.idFor(source.name);
@@ -26,6 +31,18 @@ export function toAutomationTrigger(reactions: readonly ReactionSyntax[], owners
             : { type: AutomationTriggerType.event, description, eventId };
     }
     return { type: AutomationTriggerType.timer, description, schedule: scheduleOf(source) };
+}
+
+function describeReaction(reaction: ReactionSyntax): string[] {
+    return [reaction.description ? `${reaction.name}: ${reaction.description}` : reaction.name, observes(reaction), ...reaction.triggers.map(describeTrigger)];
+}
+
+function describeTrigger(trigger: ReactionTriggerSyntax): string {
+    return trigger.description ? `${describe(trigger.source)}: ${trigger.description}` : describe(trigger.source);
+}
+
+function observes(reaction: ReactionSyntax): string {
+    return reaction.from ? `Observes ${reaction.from.eventSource}${reaction.from.stream ? `.${reaction.from.stream}` : ''}` : '';
 }
 
 function scheduleOf(source: Exclude<TriggerSourceSyntax, { kind: 'NamedTriggerSourceSyntax' }>): NonNullable<AutomationTriggerDocument['schedule']> {
