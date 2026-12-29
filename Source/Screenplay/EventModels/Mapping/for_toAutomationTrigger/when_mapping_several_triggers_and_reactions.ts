@@ -12,7 +12,10 @@ const source = `module Billing
     slice Automation Chase
       reaction Chaser
         description "Reminds at once, then daily"
-        documentation "Agreed with the finance team"
+        documentation
+          \`\`\`markdown
+          Agreed with the finance team
+          \`\`\`
         at 08:00
           description "The daily sweep"
           file Sweep.cs
@@ -23,7 +26,10 @@ const source = `module Billing
         at 07:30 on Monday
           file Digest.cs
       reaction Cleanup
-        documentation "Keeps the list short"
+        documentation
+          \`\`\`markdown
+          Keeps the list short
+          \`\`\`
         every 2 days
           description "Drops what is settled"
           file Cleanup.cs
