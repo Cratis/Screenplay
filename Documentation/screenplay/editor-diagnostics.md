@@ -37,6 +37,7 @@ The diagnostic catalogues share the C# names and codes. A catalogue entry does n
 | PLAY1148 | A `tag` or `no tags` expectation is misplaced, repeated, mixed or not a literal. Both compilers report it. |
 | PLAY1220 | Both compilers warn about host-language operators or calls outside inline code and capture backtick guards. Monaco and VS Code show the shared warning. There is no automatic repair: the intended rule or inline implementation must be authored explicitly. |
 | PLAY1259 | Both compilers reject rehearsal selection and override policies that need a subject, command or query data, or recorded state. Monaco and VS Code show the error at the policy reference, including policies resolved across workspace files. |
+| PLAY0209 | A module declares two forms with the same name in one file. Both compilers report an error on the second form and leave it out of later checks. Both editors forward the TypeScript error. |
 | PLAY1263 | Both compilers report an error on the first `available` gate declared by a query with a `performer`. Both editors forward the TypeScript error. Move the gate to the enclosing slice or answer the query without a performer. |
 | PLAY1228 | Both compilers report a toolbar `choose` line that names an unknown or generated command input, and the editors show it. There is no repair. |
 | PLAY1229 | Monaco and VS Code offer two quick fixes for an input both chosen and bound on the same toolbar action item: remove the `choose` line or remove the matching `parameter` line. Neither alternative is preferred. |
@@ -78,7 +79,7 @@ The TypeScript compiler does not compute these checks. Some cover a context not 
 | PLAY0622–PLAY0624, PLAY0626–PLAY0628, PLAY0630–PLAY0632, PLAY0654–PLAY0656, PLAY0722 | Screen-composition references on the assembled model. The TypeScript compiler parses the syntax but does not resolve composition references or the blueprint catalog. |
 | PLAY0788–PLAY0790, PLAY0792–PLAY0799 | Root templates and profile shells resolve against the blueprint catalog. |
 | PLAY0573 | C# synthesizes persona callers when it expands specifications and verifies them at binding. The TypeScript compiler checks persona references, not caller synthesis or policy satisfaction. |
-| PLAY0208–PLAY0216, PLAY0913 | Form declaration and field checks need form bodies, which the TypeScript parser treats as opaque. |
+| PLAY0208, PLAY0210–PLAY0216, PLAY0913 | Form declaration and field checks need form bodies, which the TypeScript parser treats as opaque. |
 | PLAY0201–PLAY0207, PLAY0229–PLAY0232, PLAY0244, PLAY0261–PLAY0263, PLAY1274 | UI profile, theme and layout checks need declaration bodies the TypeScript parser does not read for these checks. |
 | PLAY0713 | Duplicate `sample data`, `active`, `shape ... maps to ...` or `bind ... to ...` directives inside a UI profile are checked only by the native profile parser. |
 | PLAY0702–PLAY0712, PLAY0714–PLAY0715 | Sample data checks need pack declarations the TypeScript parser treats as opaque. |

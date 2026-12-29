@@ -128883,7 +128883,8 @@
       ],
       "title": "Two form blocks in the same document declare the same name.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Give each form a unique name or remove the duplicate declaration."
     },
     {
       "code": "PLAY0210",

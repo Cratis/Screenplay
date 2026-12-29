@@ -27,6 +27,16 @@ describe('when surfacing compiler consistency diagnostics across files', () => {
         expect(validateLines(source, { application: application.symbolsExcept('slice.play'), placement: application.placementOf('slice.play'), path: 'slice.play', compilerDiagnostics: diagnostics }).filter(issue => issue.code === code)).toHaveLength(1);
     });
 
+    it('should report the second of two forms with the same name in both editors', () => {
+        const source = ['module M', '  form Entry for C', '  form Entry for C'];
+        const application = new WorkspaceApplication();
+        application.set('application.play', source.join('\n'));
+        const compilerDiagnostics = application.diagnosticsFor('application.play');
+
+        expect(validateLines(source, { application: application.symbolsExcept('application.play'), path: 'application.play', compilerDiagnostics })
+            .filter(issue => issue.code === 'PLAY0209').map(issue => [issue.line, issue.severity])).toEqual([[2, 'error']]);
+    });
+
     it('should report a rehearsal policy that needs a subject when the policy is imported', () => {
         const source = ['import "policies.play"', 'rehearsal Staging', '  authorize OwnsSubject'];
         const application = new WorkspaceApplication();

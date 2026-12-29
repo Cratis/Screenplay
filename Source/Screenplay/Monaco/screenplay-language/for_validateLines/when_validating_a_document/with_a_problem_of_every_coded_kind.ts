@@ -204,6 +204,7 @@ describe('when validating a document with a problem of every coded kind', () => 
         // Pinning is opt-in completeness, so ordinary compilation has no conformance vector for it.
         const storedEnumeration = ['concept Status : Enum', '  draft', 'module M', '  feature F', '    slice StateChange S', '      event E', '        status Status'];
         issues.push(...validateLines(storedEnumeration, { compilerDiagnostics: completenessDiagnostics(parse(storedEnumeration.join('\n')), ['enum-pinning']) }));
+        issues.push(...validateLines(['module M', '  form Entry for C', '  form Entry for C']));
         const identity = ['identity', '  department String from claim "department"'];
         issues.push(...validateLines(identity, { application: mergeSymbols(scanDocument(['identity'])) }));
         issues.push(...validateLines(['concept C : String', '  description invalid', '  description', '    ```text', '    ```', '  description "One"', '  description "Two"']));
