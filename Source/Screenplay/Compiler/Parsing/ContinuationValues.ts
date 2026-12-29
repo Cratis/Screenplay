@@ -3,9 +3,9 @@
 
 import { nativePattern as pattern } from '../Text/patterns';
 import { ContinuationValueUse } from './ContinuationValueUse';
+import { formHeader } from './FormPatterns';
 import { locationOf, SourceLine } from './SourceLine';
 
-const formHeader = pattern(/^form\s+[A-Za-z_]\w*\s+for\s+([\w.]+)$/.source);
 const executeHeader = pattern(/^execute\s+([\w.]+)$/.source);
 const behaviorHeader = pattern(/^behavior\s+[A-Za-z_]\w*/.source);
 const localDeclaration = pattern(/^(?:field|parameter)\s+([A-Za-z_]\w*)(?:\s|$)/.source);
@@ -43,12 +43,12 @@ export function collectContinuationValues(lines: readonly SourceLine[], scope: r
             if (executed && outcome === 'success') success.push(executed[1]);
             if (executed && outcome === 'failure') failure.push(executed[1]);
             const form = parent ? formHeader.exec(parent.content) : null;
-            if (form && outcome === 'submit') success.push(form[1]);
+            if (form && outcome === 'submit') success.push(form[2]);
         }
         // One-line form sugar is its own success continuation, not a screen action's navigation.
         if (/^on\s+submit\s+navigate\s+to\s+/.test(line.content)) {
             const form = ancestry.at(-1) ? formHeader.exec(ancestry.at(-1)!.content) : null;
-            if (form) success.push(form[1]);
+            if (form) success.push(form[2]);
         }
         const parameters = ancestry.filter(parent => behaviorHeader.test(parent.content)).flatMap(parent => locals.get(parent) ?? []);
         return [{ text, location: locationOf(line), scope, success, failure, parameters,

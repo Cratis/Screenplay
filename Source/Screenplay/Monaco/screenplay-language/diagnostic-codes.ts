@@ -312,6 +312,7 @@ export const diagnosticCodes = {
     missingDialogScreenParameter: 'PLAY1245',
     dialogScreenReturnsPayload: 'PLAY1246',
     dialogTemplateParameterNotExported: 'PLAY1276',
+    duplicateForm: 'PLAY0209',
     invalidExternalService: 'PLAY1277',
     duplicateExternalService: 'PLAY1278',
     invalidExternalSink: 'PLAY1279',

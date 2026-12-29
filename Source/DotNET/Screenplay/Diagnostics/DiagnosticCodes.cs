@@ -1205,6 +1205,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// Two <c>form</c> blocks in the same document declare the same name.
     /// </summary>
+    [DiagnosticHint("Give each form a unique name or remove the duplicate declaration.")]
     public const string DuplicateForm = "PLAY0209";
 
     /// <summary>

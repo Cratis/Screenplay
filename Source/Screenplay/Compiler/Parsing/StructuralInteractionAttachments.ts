@@ -3,7 +3,7 @@
 
 import type { BehaviorSyntax, UsesBehaviorSyntax } from '../Syntax/Interactions';
 import type { ApplicationSyntax, FeatureSyntax, ModuleSyntax } from '../Syntax/Structure';
-import { pattern } from '../Text/patterns';
+import { formHeader, formSubmitNavigation } from './FormPatterns';
 import { parseInlineBehavior, parseUsesBehavior } from './InteractionParser';
 import { LineReader } from './LineReader';
 import { firstWord } from './LineText';
@@ -19,8 +19,6 @@ type Attachments = { readonly direct: readonly InteractionAttachment[]; readonly
 const structural = new WeakMap<Owner, Attachments>();
 const named = new WeakMap<ApplicationSyntax, readonly BehaviorSyntax[]>();
 const empty: Attachments = { direct: [], forms: [] };
-const formHeader = pattern('^form\\s+([A-Za-z_]\\w*)\\s+for\\s+[A-Za-z_]\\w*(?:\\.\\w+)*$');
-const submitNavigation = pattern('^on\\s+submit\\s+navigate\\b');
 
 export function namedInteractionBehaviors(application: ApplicationSyntax): readonly BehaviorSyntax[] {
     return named.get(application) ?? (application.behaviors ?? []).filter((behavior, index, all) => all.findIndex(earlier => earlier.name === behavior.name) === index);
@@ -76,7 +74,7 @@ export function readFormInteractionAttachments(context: ParserContext, [header, 
         let end = index + 1;
         while (end < body.length && body[end].indent > directive.indent) end++;
         const word = firstWord(directive.content);
-        if (word === 'uses' || (word === 'on' && !submitNavigation.test(directive.content))) {
+        if (word === 'uses' || (word === 'on' && !formSubmitNavigation.test(directive.content))) {
             const attachment = readInteractionAttachment(context, body.slice(index, end));
             if (attachment !== null) attachments.push(attachment);
         }

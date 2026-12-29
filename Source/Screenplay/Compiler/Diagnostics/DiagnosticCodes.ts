@@ -50,6 +50,7 @@ export const DiagnosticCodes = {
     ToolbarButtonWithoutSlice: 'PLAY0763',
     ToolbarButtonSliceAmbiguous: 'PLAY0764',
     DuplicateToolbarButton: 'PLAY0765',
+    DuplicateForm: 'PLAY0209',
     InvalidContributionDeclaration: 'PLAY0217',
     UnknownContributionDirective: 'PLAY0218',
     DuplicateContributionNavigate: 'PLAY0219',
