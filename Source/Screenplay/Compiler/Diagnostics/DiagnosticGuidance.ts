@@ -49,6 +49,7 @@ export const diagnosticGuidance: Readonly<Record<string, DiagnosticGuidance>> = 
     PLAY0192: {"hint": "Declare each read model once; remove the duplicate or rename it."},
     PLAY0193: {"hint": "Remove the extra 'for' line, keeping only the intended explicit destination."},
     PLAY0198: {"hint": "Qualify the reference where supported, give colliding declarations distinct names, or correct the unresolved key member."},
+    PLAY0209: {"hint": "Give each form a unique name or remove the duplicate declaration."},
     PLAY0245: {"hint": "Write 'trigger <Name>' with a single identifier."},
     PLAY0247: {"hint": "Give each trigger a unique name or remove the duplicate declaration."},
     PLAY0252: {"hint": "Write one 'where' condition in the reaction and combine conditions with 'and' or 'or'."},
