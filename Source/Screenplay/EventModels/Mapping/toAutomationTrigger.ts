@@ -19,6 +19,7 @@ export function toAutomationTrigger(reactions: readonly ReactionSyntax[], owners
     const description = [
         trigger.description ?? reaction.description ?? describe(trigger.source),
         trigger.description ? reaction.description : '',
+        reaction.documentation?.trim(),
         observes(reaction),
         ...reaction.triggers.slice(1).map(describeTrigger),
         ...reactions.slice(1).flatMap(describeReaction),
@@ -34,7 +35,7 @@ export function toAutomationTrigger(reactions: readonly ReactionSyntax[], owners
 }
 
 function describeReaction(reaction: ReactionSyntax): string[] {
-    return [reaction.description ? `${reaction.name}: ${reaction.description}` : reaction.name, observes(reaction), ...reaction.triggers.map(describeTrigger)];
+    return [reaction.description ? `${reaction.name}: ${reaction.description}` : reaction.name, reaction.documentation?.trim() ?? '', observes(reaction), ...reaction.triggers.map(describeTrigger)];
 }
 
 function describeTrigger(trigger: ReactionTriggerSyntax): string {

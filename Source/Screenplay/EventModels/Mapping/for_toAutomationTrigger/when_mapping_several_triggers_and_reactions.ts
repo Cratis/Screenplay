@@ -12,6 +12,7 @@ const source = `module Billing
     slice Automation Chase
       reaction Chaser
         description "Reminds at once, then daily"
+        documentation "Agreed with the finance team"
         at 08:00
           description "The daily sweep"
           file Sweep.cs
@@ -22,6 +23,7 @@ const source = `module Billing
         at 07:30 on Monday
           file Digest.cs
       reaction Cleanup
+        documentation "Keeps the list short"
         every 2 days
           description "Drops what is settled"
           file Cleanup.cs
@@ -38,10 +40,12 @@ describe('when mapping several triggers and reactions', () => {
     it('should describe the first trigger and then every other trigger and reaction', () => trigger.description.split('\n').should.deep.equal([
         'The daily sweep',
         'Reminds at once, then daily',
+        'Agreed with the finance team',
         'every 15 minutes',
         'Digest: Summarizes the week',
         'at 07:30 on Monday',
         'Cleanup',
+        'Keeps the list short',
         'every 2 days: Drops what is settled',
     ]));
 });
