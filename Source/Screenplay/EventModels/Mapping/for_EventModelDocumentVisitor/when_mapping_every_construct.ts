@@ -85,7 +85,10 @@ describe('when mapping every construct', () => {
 
     it('should show what sets an automation off', () => {
         const trigger = slice_named(document, 'Reminders').automationTrigger!;
-        [trigger.description, trigger.eventId].should.deep.equal(['Right after registering', slice_named(document, 'Register').events[0].id]);
+        [trigger.description.split('\n'), trigger.eventId].should.deep.equal([
+            ['Right after registering', 'Reminds a customer', 'every 2 hours', 'at 09:30 on Monday', 'at 08:00 on day 15'],
+            slice_named(document, 'Register').events[0].id,
+        ]);
     });
 
     it('should carry the specifications with their values, written out when they are not literals', () => {

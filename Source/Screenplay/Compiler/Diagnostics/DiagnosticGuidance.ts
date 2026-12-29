@@ -259,7 +259,7 @@ export const indentedRequirementMessage: DiagnosticGuidance = { example: 'requir
 export function primitiveMemberType(member: string, type: string): DiagnosticGuidance {
     return {
         example: `${member} ${type}`,
-        hint: "Primitive types are Uuid, String, Int, Decimal, Bool, Date and DateTime; declare other types with 'concept <Name> : <Primitive>' or a top-level 'type'.",
+        hint: "Primitive types are Uuid, String, Int, Decimal, Bool, Date, DateTime and Time; declare other types with 'concept <Name> : <Primitive>' or a top-level 'type'.",
     };
 }
 

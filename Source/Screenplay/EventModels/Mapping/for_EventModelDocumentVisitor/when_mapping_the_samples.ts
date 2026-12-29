@@ -132,7 +132,14 @@ describe('when mapping the samples', () => {
                         expect(item, `${where.join('.')}: event ${event.name}`).toBeDefined();
                         record(where, 'event', event.name, proseOf(event), proseOf(item));
                     }
-                    for (const readModel of slice.readModels.filter(candidate => candidate.name === target.readModel?.name)) record(where, 'read model', readModel.name, proseOf(readModel), proseOf(target.readModel));
+                    for (const readModel of slice.type === 'StateView' ? slice.readModels : []) {
+                        record(where, 'read model', readModel.name, proseOf(readModel), proseOf([target.readModel, ...target.additionalReadModels ?? []].find(candidate => candidate?.name === readModel.name)));
+                    }
+                    if (target.automationTrigger !== undefined && slice.reactions.length > 0) {
+                        for (const { description } of slice.reactions.flatMap(reaction => [reaction, ...reaction.triggers]).filter(candidate => candidate.description?.trim())) {
+                            record(where, 'reaction', slice.name, { description: description! }, { description: target.automationTrigger.description.includes(description!) ? description! : undefined });
+                        }
+                    }
                     for (const query of [...slice.queries, ...slice.graphQueries ?? []]) record(where, 'query', query.name, { description: proseOf(query).description }, { description: target.queries.find(candidate => candidate.name === query.name)?.description });
                     // The board retitles a specification (humanized, with off-card details, one per table case), so each
                     // authored description is looked for among the mapped ones of its slice.

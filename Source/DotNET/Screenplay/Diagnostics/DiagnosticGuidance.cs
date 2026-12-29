@@ -25,5 +25,5 @@ public sealed record DiagnosticGuidance(string? Example, string? Hint)
 
     internal static DiagnosticGuidance PrimitiveMemberType(string member, string type) => new(
         $"{member} {type}",
-        "Primitive types are Uuid, String, Int, Decimal, Bool, Date and DateTime; declare other types with 'concept <Name> : <Primitive>' or a top-level 'type'.");
+        "Primitive types are Uuid, String, Int, Decimal, Bool, Date, DateTime and Time; declare other types with 'concept <Name> : <Primitive>' or a top-level 'type'.");
 }

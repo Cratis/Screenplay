@@ -91,6 +91,7 @@ export interface SliceDocument {
     sortOrder: number;
     command?: CommandItemDocument;
     readModel?: ReadModelItemDocument;
+    additionalReadModels?: ReadModelItemDocument[];
     externalEvents: ExternalEventItemDocument[];
     events: EventItemDocument[];
     queries: QueryItemDocument[];
