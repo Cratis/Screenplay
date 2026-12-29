@@ -87,7 +87,7 @@ export function toSpecifications(
         } else if (query !== undefined) {
             const declared = owners.queryFor(query.query, scope.path.split(/[/#]/));
             document.whenQuery = { queryItemId: declared?.id ?? emptyGuid, name: query.query, arguments: valuesOf(query.arguments) };
-            const rows = resultRows(specification.thenResults, declared?.resultName ?? query.query, readModel, at);
+            const rows = resultRows(specification.thenResults, declared?.resultName ?? query.query, readModels, at);
             if (rows.length > 0) document.thenReadModels = rows;
         } else {
             const action = actionOf(specification);
@@ -97,10 +97,10 @@ export function toSpecifications(
     });
 }
 
-// In query mode the board draws the array, even for one row of the slice's own read model.
-function resultRows(rows: SpecificationSyntax['thenResults'], name: string, readModel: Pick<ReadModelItemDocument, 'name' | 'id'> | undefined,
+// In query mode the board draws the array, even for one row of one of the slice's own read models.
+function resultRows(rows: SpecificationSyntax['thenResults'], name: string, readModels: readonly Pick<ReadModelItemDocument, 'name' | 'id'>[],
     at: (kind: string, index: number) => string): SpecificationReadModelDocument[] {
-    const readModelItemId = readModel?.name === name ? readModel.id : emptyGuid;
+    const readModelItemId = readModels.find(readModel => readModel.name === name)?.id ?? emptyGuid;
     return rows.map((row, index) => ({ id: at('then result', index), readModelItemId, name, values: valuesOf(row.properties) }));
 }
 
