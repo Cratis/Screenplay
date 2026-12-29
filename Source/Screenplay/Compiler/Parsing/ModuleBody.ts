@@ -148,25 +148,39 @@ export class ModuleBody {
                 return true;
             default:
                 if (opaqueModuleMembers.has(keyword)) {
+                    if (keyword === 'form') {
+                        this.#addForm(context, line);
+                        return true;
+                    }
                     const lines = collectInputUses(context, line);
                     if (keyword === 'on') {
                         const behavior = readStructuralBehavior(context, lines);
                         if (behavior !== undefined) this.#inline.push(behavior);
-                    } else if (keyword === 'form') {
-                        const form = readFormBindings(context, lines);
-                        if (form !== undefined) this.#forms.push(form);
                     }
                     if (keyword === 'on' || keyword === 'uses') {
                         const attachment = readInteractionAttachment(context, lines);
                         if (attachment !== null) this.#attachments.push(attachment);
-                    } else if (keyword === 'form') {
-                        const form = readFormInteractionAttachments(context, lines);
-                        if (form !== null) this.#interactionForms.push(form);
                     }
                     return true;
                 }
                 return false;
         }
+    }
+
+    // A repeated form is reported and left out, so the first declaration is the one every later check reads.
+    #addForm(context: ParserContext, header: SourceLine): void {
+        const facts = [context.inputUses, context.continuationValues, context.guardedInteractions, context.interactionUses].map(collected => ({ collected, count: collected.length }));
+        const lines = collectInputUses(context, header);
+        const form = readFormBindings(context, lines);
+        if (form === undefined) return;
+        if (this.#forms.some(existing => existing.name === form.name)) {
+            context.error(DiagnosticCodes.DuplicateForm, `Duplicate form '${form.name}' - a form is declared once`, locationOf(header));
+            for (const { collected, count } of facts) collected.length = count;
+            return;
+        }
+        this.#forms.push(form);
+        const attachments = readFormInteractionAttachments(context, lines);
+        if (attachments !== null) this.#interactionForms.push(attachments);
     }
 
     // Parses the children of a header line into this body, reporting what does not belong in a module.
