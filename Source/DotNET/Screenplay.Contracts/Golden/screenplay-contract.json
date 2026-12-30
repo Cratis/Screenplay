@@ -81,6 +81,7 @@
     "claim",
     "clear",
     "click",
+    "client",
     "clock",
     "close",
     "collect",
@@ -297,6 +298,7 @@
     "legitimateInterests",
     "length",
     "light",
+    "link",
     "literal",
     "load",
     "locale",
@@ -304,6 +306,7 @@
     "long",
     "luhn",
     "madePublic",
+    "managed",
     "manual",
     "map",
     "maps",
@@ -552,6 +555,7 @@
     "title",
     "to",
     "today",
+    "token",
     "tokens",
     "tone",
     "toolbar",
@@ -574,6 +578,7 @@
     "until",
     "update",
     "upsert",
+    "url",
     "use",
     "user",
     "userName",
@@ -139761,6 +139766,102 @@
       "reserved": false,
       "retired": false,
       "hint": "State \u0027replay none\u0027 to accept that the observer is not replayable, or mark the operation \u0027idempotent\u0027 when the service honors the idempotency key."
+    },
+    {
+      "code": "PLAY1293",
+      "name": "RetiredExternalServiceEnvironmentValue",
+      "severity": "error",
+      "severities": [
+        "error"
+      ],
+      "title": "A request value of an external service operation reads the Chronicle server\u0027s environment with {env:NAME}. That form is retired: Chronicle no longer reads application values from its own environment.",
+      "reserved": false,
+      "retired": false,
+      "hint": "Use a fixed value in the model, or a stored secret: \u0027header \u003CName\u003E secret \u0022\u003Cname\u003E\u0022\u0027 or \u0027body \u003Cproperty\u003E secret \u0022\u003Cname\u003E\u0022\u0027. A secret that differs per instance can hold \u0027{key}\u0027 in its name."
+    },
+    {
+      "code": "PLAY1294",
+      "name": "InvalidStoredSecretName",
+      "severity": "error",
+      "severities": [
+        "error"
+      ],
+      "title": "The name of a stored secret an operation uses is empty or has characters a secret name cannot hold.",
+      "reserved": false,
+      "retired": false,
+      "hint": "Name the stored secret with letters, digits and \u0027.\u0027, \u0027_\u0027, \u0027-\u0027 or \u0027/\u0027, for example \u0027customers-api-key\u0027 or \u0027customer-{key}-token\u0027. The secret value is registered with Chronicle, never written in the model."
+    },
+    {
+      "code": "PLAY1295",
+      "name": "InvalidStoredSecretKeyPlaceholder",
+      "severity": "error",
+      "severities": [
+        "error"
+      ],
+      "title": "The name of a stored secret misuses the {key} placeholder: another placeholder, an unbalanced brace or more than one {key}.",
+      "reserved": false,
+      "retired": false,
+      "hint": "Use \u0027{key}\u0027 once, spelled exactly like that, to name a per-instance secret such as \u0027customer-{key}-token\u0027; remove other braces."
+    },
+    {
+      "code": "PLAY1296",
+      "name": "InvalidCaptureApiResponse",
+      "severity": "error",
+      "severities": [
+        "error"
+      ],
+      "title": "The response setting of an API capture source is not a dot-separated path or is stated more than once.",
+      "reserved": false,
+      "retired": false,
+      "hint": "Write \u0027response \u003Cpath\u003E\u0027 once with a dot-separated path to the list in each response, for example \u0027response data.items\u0027."
+    },
+    {
+      "code": "PLAY1297",
+      "name": "InvalidCapturePaging",
+      "severity": "error",
+      "severities": [
+        "error"
+      ],
+      "title": "The paging setting of an API capture source is not url \u003Cpath\u003E, token \u003Cpath\u003E as \u003Cparameter\u003E or link, or is stated more than once.",
+      "reserved": false,
+      "retired": false,
+      "hint": "Write one of \u0027paging url \u003Cpath\u003E\u0027, \u0027paging token \u003Cpath\u003E as \u003Cparameter\u003E\u0027 or \u0027paging link\u0027. A token needs the query parameter it is sent as."
+    },
+    {
+      "code": "PLAY1298",
+      "name": "InvalidCapturePages",
+      "severity": "error",
+      "severities": [
+        "error"
+      ],
+      "title": "The pages setting of an API capture source is not a positive whole number or is stated more than once.",
+      "reserved": false,
+      "retired": false,
+      "hint": "Write \u0027pages \u003Cn\u003E\u0027 once with a whole number of one or more, the most pages a poll follows."
+    },
+    {
+      "code": "PLAY1299",
+      "name": "CaptureApiSettingNotForSource",
+      "severity": "error",
+      "severities": [
+        "error"
+      ],
+      "title": "A response, paging or pages setting is used on a capture source that is not an HTTP API: another kind of source, or an API that names a gRPC service.",
+      "reserved": false,
+      "retired": false,
+      "hint": "Keep these settings on \u0027source api\u0027 over an HTTP service; a gRPC method returns its messages as they are."
+    },
+    {
+      "code": "PLAY1300",
+      "name": "CapturePagesWithoutPaging",
+      "severity": "warning",
+      "severities": [
+        "warning"
+      ],
+      "title": "An API capture source limits pages but states no paging, so there is no next page to limit.",
+      "reserved": false,
+      "retired": false,
+      "hint": "Add \u0027paging url \u003Cpath\u003E\u0027, \u0027paging token \u003Cpath\u003E as \u003Cparameter\u003E\u0027 or \u0027paging link\u0027, or remove \u0027pages\u0027."
     }
   ],
   "mcpTools": [
