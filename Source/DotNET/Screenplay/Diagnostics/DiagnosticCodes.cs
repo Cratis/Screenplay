@@ -5310,8 +5310,8 @@ public static class DiagnosticCodes
     [DiagnosticHint("Rename one of them; service names are unique application-wide and operation names are unique within their service, ignoring case.")]
     public const string DuplicateExternalService = "PLAY1278";
 
-    /// <summary>The <c>external</c> block of a sink is malformed or leaves out the <c>upsert</c> operation, the <c>read</c> operation or <c>replay</c>.</summary>
-    [DiagnosticHint("Name 'upsert <Operation>', 'read <Operation>' and 'replay allowed|none' under 'external <Service>'; add 'remove <Operation>' to allow removals.")]
+    /// <summary>The <c>external</c> block of a sink is malformed or leaves out the <c>upsert</c> operation or the <c>read</c> operation.</summary>
+    [DiagnosticHint("Name 'upsert <Operation>' and 'read <Operation>' under 'external <Service>'; add 'remove <Operation>' to allow removals and 'replay allowed|none' to state the replay policy.")]
     public const string InvalidExternalSink = "PLAY1279";
 
     /// <summary>A sink names an external service the application does not declare.</summary>
@@ -5353,4 +5353,16 @@ public static class DiagnosticCodes
     /// <summary>A read model's identifier is inferred only because its lists are looked up by its other '*Id' properties.</summary>
     [DiagnosticHint("Mark the property that identifies the read model with 'key'.")]
     public const string DoubtfulReadModelIdentifier = "PLAY1289";
+
+    /// <summary>An <c>upsert</c> or <c>remove</c> operation of a gRPC service does not say <c>idempotent</c> or <c>not idempotent</c>; gRPC has no verb to derive it from.</summary>
+    [DiagnosticHint("Add 'idempotent' under the operation when the service honors the idempotency key every write carries or the write is naturally repeatable, otherwise add 'not idempotent'.")]
+    public const string GrpcWriteOperationNeedsIdempotency = "PLAY1290";
+
+    /// <summary>A sink says <c>replay allowed</c> over a write operation that is not idempotent, so replaying it would repeat a write that does not leave the same result.</summary>
+    [DiagnosticHint("Mark the operation 'idempotent' if the service honors the idempotency key, or say 'replay none' on the sink. A sink can only narrow what its operations allow.")]
+    public const string SinkReplayOverNonIdempotentWrite = "PLAY1291";
+
+    /// <summary>A sink does not state <c>replay</c> and uses a write operation that is not idempotent, so its observer is not replayable.</summary>
+    [DiagnosticHint("State 'replay none' to accept that the observer is not replayable, or mark the operation 'idempotent' when the service honors the idempotency key.")]
+    public const string NonIdempotentWriteReplayUnstated = "PLAY1292";
 }

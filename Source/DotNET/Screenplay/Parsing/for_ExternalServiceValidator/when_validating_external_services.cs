@@ -44,8 +44,68 @@ public class when_validating_external_services : Specification
     [Fact] void should_refuse_a_sink_without_an_upsert_operation() =>
         Codes(Replace("    upsert PutCustomer\n", string.Empty)).ShouldContain(DiagnosticCodes.InvalidExternalSink);
 
-    [Fact] void should_refuse_a_sink_that_does_not_say_what_replay_does() =>
-        Codes(Replace("    replay allowed\n", string.Empty)).ShouldContain(DiagnosticCodes.InvalidExternalSink);
+    [Fact] void should_accept_a_sink_that_states_no_replay_when_its_writes_repeat_safely() => Codes(Replace("    replay allowed\n", string.Empty)).ShouldBeEmpty();
+
+    [Fact] void should_refuse_a_grpc_upsert_that_does_not_say_whether_it_is_idempotent() =>
+        Codes(Grpc(GrpcService.Replace("    body account\n    idempotent\n", "    body account\n", StringComparison.Ordinal))).ShouldContain(DiagnosticCodes.GrpcWriteOperationNeedsIdempotency);
+
+    [Fact] void should_refuse_a_grpc_remove_that_does_not_say_whether_it_is_idempotent() =>
+        Codes(Grpc(GrpcService.Replace("    key accountId\n    idempotent\n  operation GetAccount", "    key accountId\n  operation GetAccount", StringComparison.Ordinal))).ShouldContain(DiagnosticCodes.GrpcWriteOperationNeedsIdempotency);
+
+    [Fact] void should_name_the_grpc_operation_that_does_not_say()
+    {
+        var source = Grpc(GrpcService.Replace("    body account\n    idempotent\n", "    body account\n", StringComparison.Ordinal));
+        _compiler.Compile(source).Diagnostics.Single(diagnostic => diagnostic.Code == DiagnosticCodes.GrpcWriteOperationNeedsIdempotency).Message.ShouldContain("PutAccount");
+    }
+
+    [Fact] void should_not_ask_a_grpc_read_to_say_whether_it_is_idempotent() => Codes(Grpc(GrpcService)).ShouldBeEmpty();
+
+    [Fact] void should_accept_a_grpc_write_that_says_it_is_not_idempotent_when_replay_is_none() =>
+        Codes(Grpc(GrpcService.Replace("    body account\n    idempotent\n", "    body account\n    not idempotent\n", StringComparison.Ordinal))).ShouldBeEmpty();
+
+    [Fact] void should_refuse_an_idempotency_statement_on_a_read() =>
+        Codes(Replace("operation GetCustomer read GET /customers/{key}\n", "operation GetCustomer read GET /customers/{key}\n    idempotent\n")).ShouldContain(DiagnosticCodes.InvalidExternalService);
+
+    [Fact] void should_refuse_an_operation_that_states_its_idempotency_twice() =>
+        Codes(Replace("operation PutCustomer upsert PUT /customers/{key}\n", "operation PutCustomer upsert PUT /customers/{key}\n    idempotent\n    not idempotent\n")).ShouldContain(DiagnosticCodes.InvalidExternalService);
+
+    [Fact] void should_refuse_replay_allowed_over_a_post_upsert() =>
+        Codes(Replace("upsert PUT", "upsert POST")).ShouldContain(DiagnosticCodes.SinkReplayOverNonIdempotentWrite);
+
+    [Fact] void should_refuse_replay_allowed_over_a_patch_upsert() =>
+        Codes(Replace("upsert PUT", "upsert PATCH")).ShouldContain(DiagnosticCodes.SinkReplayOverNonIdempotentWrite);
+
+    [Fact] void should_refuse_replay_allowed_over_a_post_remove() =>
+        Codes(Replace("remove DELETE", "remove POST")).ShouldContain(DiagnosticCodes.SinkReplayOverNonIdempotentWrite);
+
+    [Fact] void should_refuse_replay_allowed_over_an_upsert_that_says_it_is_not_idempotent() =>
+        Codes(Replace("operation PutCustomer upsert PUT /customers/{key}\n", "operation PutCustomer upsert PUT /customers/{key}\n    not idempotent\n")).ShouldContain(DiagnosticCodes.SinkReplayOverNonIdempotentWrite);
+
+    [Fact] void should_name_the_operation_that_forbids_replay()
+    {
+        var message = _compiler.Compile(Replace("upsert PUT", "upsert POST")).Diagnostics.Single(diagnostic => diagnostic.Code == DiagnosticCodes.SinkReplayOverNonIdempotentWrite).Message;
+        message.ShouldContain("PutCustomer");
+        message.ShouldContain("replay none");
+    }
+
+    [Fact] void should_accept_replay_allowed_over_a_post_upsert_that_says_it_is_idempotent() =>
+        Codes(Replace("upsert PUT", "upsert POST").Replace("operation PutCustomer upsert POST /customers/{key}\n", "operation PutCustomer upsert POST /customers/{key}\n    idempotent\n", StringComparison.Ordinal)).ShouldBeEmpty();
+
+    [Fact] void should_accept_replay_none_over_a_post_upsert() =>
+        Codes(Replace("upsert PUT", "upsert POST").Replace("replay allowed", "replay none", StringComparison.Ordinal)).ShouldBeEmpty();
+
+    [Fact] void should_report_information_when_replay_is_unstated_over_a_post_upsert()
+    {
+        var diagnostic = _compiler.Compile(Replace("upsert PUT", "upsert POST").Replace("    replay allowed\n", string.Empty, StringComparison.Ordinal)).Diagnostics.Single(candidate => candidate.Code == DiagnosticCodes.NonIdempotentWriteReplayUnstated);
+        diagnostic.Severity.ShouldEqual(DiagnosticSeverity.Information);
+        diagnostic.Message.ShouldContain("PutCustomer");
+    }
+
+    [Fact] void should_report_nothing_about_replay_when_it_is_unstated_over_idempotent_writes() =>
+        _compiler.Compile(Replace("    replay allowed\n", string.Empty)).Diagnostics.Select(diagnostic => diagnostic.Code).ShouldNotContain(DiagnosticCodes.NonIdempotentWriteReplayUnstated);
+
+    [Fact] void should_not_report_replay_when_a_non_idempotent_operation_is_not_used_by_the_sink() =>
+        Codes(Replace("operation GetCustomer read", "operation Audit upsert POST /audit/{key}\n  operation GetCustomer read")).ShouldBeEmpty();
 
     [Fact] void should_refuse_an_unknown_service() =>
         Codes(Replace("external CustomersApi", "external Missing")).ShouldContain(DiagnosticCodes.UnknownExternalService);
@@ -104,6 +164,10 @@ public class when_validating_external_services : Specification
                 name String
 
         """;
+
+    const string GrpcService = external_service_documents.GrpcService;
+
+    static string Grpc(string service) => service + external_service_documents.GrpcSink + external_service_documents.Module.Replace("sink Customers", "sink Accounts", StringComparison.Ordinal);
 
     string[] Codes(string source) => [.. _compiler.Compile(source).Diagnostics.Where(diagnostic => diagnostic.Severity != DiagnosticSeverity.Information).Select(diagnostic => diagnostic.Code)];
 

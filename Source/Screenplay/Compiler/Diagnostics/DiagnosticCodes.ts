@@ -995,4 +995,7 @@ export const DiagnosticCodes = {
     ServiceCapturedAndWritten: 'PLAY1287',
     UnusedExternalService: 'PLAY1288',
     DoubtfulReadModelIdentifier: 'PLAY1289',
+    GrpcWriteOperationNeedsIdempotency: 'PLAY1290',
+    SinkReplayOverNonIdempotentWrite: 'PLAY1291',
+    NonIdempotentWriteReplayUnstated: 'PLAY1292',
 } as const;

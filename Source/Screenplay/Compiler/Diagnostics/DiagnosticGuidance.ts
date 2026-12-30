@@ -241,7 +241,7 @@ export const diagnosticGuidance: Readonly<Record<string, DiagnosticGuidance>> = 
     PLAY1276: {"hint": "To pass a key, open a screen with 'open dialog screen <Screen>' or 'item <name> dialog screen <Screen>'. Otherwise remove the argument or parameter."},
     PLAY1277: {"hint": "Write 'service <Name> http|grpc' with 'allow writes' and 'operation <Name> upsert|remove|read <target>' lines; an HTTP route holds {key}, a gRPC operation names its 'key' field."},
     PLAY1278: {"hint": "Rename one of them; service names are unique application-wide and operation names are unique within their service, ignoring case."},
-    PLAY1279: {"hint": "Name 'upsert <Operation>', 'read <Operation>' and 'replay allowed|none' under 'external <Service>'; add 'remove <Operation>' to allow removals."},
+    PLAY1279: {"hint": "Name 'upsert <Operation>' and 'read <Operation>' under 'external <Service>'; add 'remove <Operation>' to allow removals and 'replay allowed|none' to state the replay policy."},
     PLAY1280: {"hint": "Declare the service with 'service <Name> http|grpc' or name an existing one."},
     PLAY1281: {"hint": "Name one of the operations the service declares, or add the operation to the service."},
     PLAY1282: {"hint": "Name an operation declared with the same role, or change the operation's role."},
@@ -252,6 +252,9 @@ export const diagnosticGuidance: Readonly<Record<string, DiagnosticGuidance>> = 
     PLAY1287: {"hint": "The compiler compares the computed state with the read-back state and parks a partition whose causation chain repeats the same service and key; check the capture still ends the loop."},
     PLAY1288: {"hint": "Name the service in a sink's 'external' block or remove the declaration."},
     PLAY1289: {"hint": "Mark the property that identifies the read model with 'key'."},
+    PLAY1290: {"hint": "Add 'idempotent' under the operation when the service honors the idempotency key every write carries or the write is naturally repeatable, otherwise add 'not idempotent'."},
+    PLAY1291: {"hint": "Mark the operation 'idempotent' if the service honors the idempotency key, or say 'replay none' on the sink. A sink can only narrow what its operations allow."},
+    PLAY1292: {"hint": "State 'replay none' to accept that the observer is not replayable, or mark the operation 'idempotent' when the service honors the idempotency key."},
 };
 
 export const indentedRequirementMessage: DiagnosticGuidance = { example: 'require quantity > 0\n  message "Quantity must be positive"' };

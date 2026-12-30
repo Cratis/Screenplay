@@ -16,7 +16,12 @@ internal static class SyntaxJsonDefaults
         OmitAbsentDefaultLocale(node, member, value) ||
         OmitAbsentPlatform(node, member, value) ||
         OmitRehearsalDefaults(node, member, value) ||
-        OmitTagExpectations(node, member, value);
+        OmitTagExpectations(node, member, value) ||
+        OmitUnspecifiedIdempotency(node, member, value);
+
+    // An operation that does not say whether it is idempotent writes no member, so every syntax that predates idempotency keeps its bytes.
+    static bool OmitUnspecifiedIdempotency(SyntaxNode node, string member, object? value) =>
+        node is ServiceOperationSyntax && member == "idempotency" && value is ServiceOperationIdempotency.Unspecified;
 
     static bool OmitScreenDefaults(SyntaxNode node, string member, object? value) =>
         OmitAbsentReference(node, member, value) || OmitInputs(node, member, value) || OmitPresentation(node, member, value) || OmitElementGates(node, member, value) ||

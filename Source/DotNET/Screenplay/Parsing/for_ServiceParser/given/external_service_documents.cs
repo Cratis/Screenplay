@@ -25,8 +25,10 @@ public static class external_service_documents
           operation PutAccount upsert ledger.Accounts/Put
             key accountId
             body account
+            idempotent
           operation DeleteAccount remove ledger.Accounts/Delete
             key accountId
+            idempotent
           operation GetAccount read ledger.Accounts/Get
             key accountId
 

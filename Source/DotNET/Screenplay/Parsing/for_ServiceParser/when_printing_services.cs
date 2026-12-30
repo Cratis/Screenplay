@@ -55,6 +55,35 @@ public class when_printing_services : Specification
         operation.BodyField.ShouldEqual("account");
     }
 
+    [Fact] void should_print_the_idempotency_a_write_states() => _printed.ShouldContain("    key accountId\n    body account\n    idempotent\n");
+
+    [Fact] void should_print_nothing_for_an_operation_that_leaves_idempotency_to_its_verb() => _printed.ShouldContain("operation PutCustomer upsert PUT /customers/{key}\n    header X-Tenant \"acme\"\n  operation DeleteCustomer");
+
+    [Fact] void should_round_trip_the_stated_idempotency_through_syntax_json() =>
+        _restored.Services.Last().Operations.Select(operation => operation.Idempotency).ShouldContainOnly(ServiceOperationIdempotency.Idempotent, ServiceOperationIdempotency.Idempotent, ServiceOperationIdempotency.Unspecified);
+
+    [Fact] void should_round_trip_the_stated_idempotency_through_a_reparse() =>
+        _reprinted.Services.Last().Operations.Select(operation => operation.Idempotency).ShouldContainOnly(ServiceOperationIdempotency.Idempotent, ServiceOperationIdempotency.Idempotent, ServiceOperationIdempotency.Unspecified);
+
+    [Fact] void should_omit_idempotency_from_syntax_json_for_an_operation_that_does_not_say()
+    {
+        var operations = SyntaxJson.Serialize(_parsed).GetProperty("services")[0].GetProperty("operations");
+        operations[0].TryGetProperty("idempotency", out _).ShouldBeFalse();
+    }
+
+    [Fact] void should_write_idempotency_to_syntax_json_for_an_operation_that_says()
+    {
+        var operations = SyntaxJson.Serialize(_parsed).GetProperty("services")[1].GetProperty("operations");
+        operations[0].GetProperty("idempotency").GetString().ShouldEqual("Idempotent");
+    }
+
+    [Fact] void should_read_syntax_json_written_before_idempotency_existed()
+    {
+        var legacy = SyntaxJson.Serialize(_parsed).ToString().Replace(",\"idempotency\":\"Idempotent\"", string.Empty, StringComparison.Ordinal);
+        var restored = (ApplicationSyntax)SyntaxJson.Deserialize(System.Text.Json.JsonElement.Parse(legacy));
+        restored.Services.SelectMany(service => service.Operations).All(operation => operation.Idempotency == ServiceOperationIdempotency.Unspecified).ShouldBeTrue();
+    }
+
     [Fact] void should_omit_services_when_there_are_none() => SyntaxJson.Serialize(_compiler.Parse("concept Id : Uuid").Value!).TryGetProperty("services", out _).ShouldBeFalse();
 
     [Fact] void should_omit_the_external_block_of_an_internal_sink() => SyntaxJson.Serialize(_compiler.Parse("sink Reporting for readmodels").Value!).GetProperty("sinks")[0].TryGetProperty("external", out _).ShouldBeFalse();

@@ -30,6 +30,7 @@ internal sealed class SyntaxMember(PropertyInfo property, ParameterInfo? paramet
         !(Property.DeclaringType == typeof(EventSyntax) &&
           (Property.Name == nameof(EventSyntax.Generation) || Property.Name == nameof(EventSyntax.HasGenerationMarker) || Property.Name == nameof(EventSyntax.Visibility))) &&
         !(Property.DeclaringType == typeof(ImportSyntax) && Property.Name == nameof(ImportSyntax.Visibility)) &&
+        !IsOperationIdempotency &&
         !CompositionDefaults.IsOptional(Property);
 
     internal object? MissingValue
@@ -39,6 +40,7 @@ internal sealed class SyntaxMember(PropertyInfo property, ParameterInfo? paramet
             if (Type == typeof(SourceOptions)) return SourceOptions.Legacy;
             if (Property.DeclaringType == typeof(ReadModelSyntax) && Property.Name == nameof(ReadModelSyntax.IsPassive)) return false;
             if (IsProjectionFlag) return false;
+            if (IsOperationIdempotency) return ServiceOperationIdempotency.Unspecified;
             if (Property.DeclaringType == typeof(ConceptSyntax) && Property.Name == nameof(ConceptSyntax.ValueNumbers)) return null;
             if (Property.DeclaringType == typeof(ConceptAttributeSyntax) && Property.Name == nameof(ConceptAttributeSyntax.Criminal)) return false;
             if (Property.DeclaringType == typeof(Specifications.SpecificationSyntax) && Property.Name == nameof(Specifications.SpecificationSyntax.ThenNoEvents)) return false;
@@ -64,6 +66,9 @@ internal sealed class SyntaxMember(PropertyInfo property, ParameterInfo? paramet
             return Parameter?.HasDefaultValue == true ? Parameter.DefaultValue : null;
         }
     }
+
+    // Syntax written before an operation could say whether it is idempotent has no member, and reads as unspecified.
+    bool IsOperationIdempotency => Property.DeclaringType == typeof(ServiceOperationSyntax) && Property.Name == nameof(ServiceOperationSyntax.Idempotency);
 
     bool IsProjectionFlag =>
         (Property.DeclaringType == typeof(Projections.FromSyntax) && Property.Name == nameof(Projections.FromSyntax.UpdateOnly)) ||

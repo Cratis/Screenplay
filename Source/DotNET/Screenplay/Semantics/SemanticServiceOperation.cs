@@ -24,4 +24,17 @@ public sealed record SemanticServiceOperation(
     ImmutableDictionary<string, string> Headers,
     bool SendsBody,
     string? KeyField,
-    string? BodyField);
+    string? BodyField)
+{
+    /// <summary>
+    /// Gets what the author states about repeating the operation. <see cref="SemanticServiceOperationIdempotency.Unspecified"/>
+    /// for a read and for an operation that leaves it to its HTTP verb.
+    /// </summary>
+    public SemanticServiceOperationIdempotency Idempotency { get; init; } = SemanticServiceOperationIdempotency.Unspecified;
+
+    /// <summary>
+    /// Gets whether the operation is effectively idempotent: as stated, otherwise by its HTTP verb; an unstated gRPC
+    /// operation is not. A read is inherently safe.
+    /// </summary>
+    public bool IsIdempotent { get; init; }
+}

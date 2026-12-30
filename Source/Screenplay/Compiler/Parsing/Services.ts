@@ -4,7 +4,7 @@
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import { SourceLocation } from '../Diagnostics/SourceLocation';
 import { ApplicationSyntax, FeatureSyntax } from '../Syntax/Structure';
-import { ExternalSinkSyntax, ServiceHeaderSyntax, ServiceOperationRole, ServiceOperationSyntax, ServiceProtocol, ServiceSyntax, SinkReplay } from '../Syntax/Services';
+import { ExternalSinkSyntax, ServiceHeaderSyntax, ServiceOperationIdempotency, ServiceOperationRole, ServiceOperationSyntax, ServiceProtocol, ServiceSyntax, SinkReplay } from '../Syntax/Services';
 import { PropertySyntax } from '../Syntax/Declarations';
 import { stringBodyPattern, unescapeString } from '../Text/StringLiteral';
 import { pattern } from '../Text/patterns';
@@ -91,6 +91,8 @@ function parseOperation(context: ParserContext, line: SourceLine, service: strin
     let sendsBody = true;
     let keyField: string | null = null;
     let bodyField: string | null = null;
+    let idempotency: ServiceOperationIdempotency = 'Unspecified';
+    const role = roleOf(match[2]);
     const seen = new Set<string>();
     for (let child = context.peekChild(line.indent); child !== undefined; child = context.peekChild(line.indent)) {
         context.reader.takeSignificant();
@@ -113,11 +115,18 @@ function parseOperation(context: ParserContext, line: SourceLine, service: strin
                 if (keyword === 'key') keyField = field[2];
                 else bodyField = field[2];
             }
+        } else if (child.content === 'idempotent' || child.content === 'not idempotent') {
+            if (role === 'Read') context.error(DiagnosticCodes.InvalidExternalService, `Read operation '${name}' of service '${service}' says '${child.content}'; only an upsert or remove operation does, a read is inherently safe`, locationOf(child));
+            else if (seen.has('idempotent')) context.error(DiagnosticCodes.InvalidExternalService, `Operation '${name}' of service '${service}' says its idempotency more than once`, locationOf(child));
+            else {
+                seen.add('idempotent');
+                idempotency = child.content === 'idempotent' ? 'Idempotent' : 'NotIdempotent';
+            }
         } else {
             context.error(DiagnosticCodes.InvalidExternalService, `Unexpected '${child.content}' in operation '${name}' of ${protocol === 'Http' ? 'an HTTP' : 'a gRPC'} service`, locationOf(child));
         }
     }
-    return { kind: 'ServiceOperationSyntax', name, role: roleOf(match[2]), method, route, headers, sendsBody, keyField, bodyField, location: locationOf(line) };
+    return { kind: 'ServiceOperationSyntax', name, role, method, route, headers, sendsBody, keyField, bodyField, idempotency, location: locationOf(line) };
 }
 
 // The 'external <Service>' block under a sink declaration; undefined when the sink has none.
@@ -187,10 +196,31 @@ function validateOperations(service: ServiceSyntax, context: ParserContext): voi
             if (operation.role === 'Read' && operation.method !== 'GET') context.error(DiagnosticCodes.InvalidExternalService, `Read operation '${operation.name}' of service '${service.name}' must use GET`, operation.location);
             if (operation.role === 'Remove' && operation.method !== 'DELETE' && operation.method !== 'POST') context.error(DiagnosticCodes.InvalidExternalService, `Remove operation '${operation.name}' of service '${service.name}' must use DELETE or POST`, operation.location);
             if (operation.role === 'Upsert' && (operation.method === 'GET' || operation.method === 'DELETE')) context.error(DiagnosticCodes.InvalidExternalService, `Upsert operation '${operation.name}' of service '${service.name}' must use PUT, POST or PATCH`, operation.location);
-        } else if (operation.keyField === null) {
-            context.error(DiagnosticCodes.InvalidExternalService, `${operation.role} operation '${operation.name}' of gRPC service '${service.name}' must name its request field with 'key <field>'`, operation.location);
+        } else {
+            if (operation.keyField === null) context.error(DiagnosticCodes.InvalidExternalService, `${operation.role} operation '${operation.name}' of gRPC service '${service.name}' must name its request field with 'key <field>'`, operation.location);
+            if (operation.role !== 'Read' && operation.idempotency === 'Unspecified') context.error(DiagnosticCodes.GrpcWriteOperationNeedsIdempotency, `${operation.role} operation '${operation.name}' of gRPC service '${service.name}' must say 'idempotent' or 'not idempotent'; gRPC has no verb to derive it from`, operation.location);
         }
     }
+}
+
+// Holds the stated replay of a sink to what its write operations allow: the stated policy only narrows.
+function checkReplay(sinkName: string, external: ExternalSinkSyntax, service: ServiceSyntax, context: ParserContext): void {
+    const lower = (value: string | null): string | null => value === null ? null : value.toLowerCase();
+    const writes = service.operations.filter(operation =>
+        (operation.role === 'Upsert' && operation.name.toLowerCase() === lower(external.upsert)) ||
+        (operation.role === 'Remove' && operation.name.toLowerCase() === lower(external.remove)));
+    const repeatable = writes.filter(operation => !isIdempotent(service.protocol, operation));
+    if (repeatable.length === 0) return;
+    const names = repeatable.map(operation => `'${operation.name}'`).join(', ');
+    if (external.replay === 'Allowed') context.error(DiagnosticCodes.SinkReplayOverNonIdempotentWrite, `Sink '${sinkName}' says 'replay allowed', but write operation ${names} of service '${service.name}' is not idempotent; mark it 'idempotent' if the service honors the idempotency key, or say 'replay none'`, external.location);
+    else if (external.replay === null) context.information(DiagnosticCodes.NonIdempotentWriteReplayUnstated, `Sink '${sinkName}' states no replay and write operation ${names} of service '${service.name}' is not idempotent, so its observer is not replayable`, external.location);
+}
+
+// Whether an operation is effectively idempotent: as stated, otherwise by its HTTP verb (RFC 9110); an unstated gRPC operation is not.
+export function isIdempotent(protocol: ServiceProtocol, operation: ServiceOperationSyntax): boolean {
+    if (operation.idempotency === 'Idempotent') return true;
+    if (operation.idempotency === 'NotIdempotent') return false;
+    return protocol === 'Http' && ['GET', 'PUT', 'DELETE', 'HEAD', 'OPTIONS'].includes(operation.method);
 }
 
 function checkOperation(name: string | null, role: ServiceOperationRole, sinkName: string, service: ServiceSyntax, location: SourceLocation, context: ParserContext): void {
@@ -225,7 +255,6 @@ export function validateExternalServices(application: ApplicationSyntax, context
         }
         if (external.upsert === null) context.error(DiagnosticCodes.InvalidExternalSink, `Sink '${sink.name}' names no 'upsert' operation`, external.location);
         if (external.read === null) context.error(DiagnosticCodes.InvalidExternalSink, `Sink '${sink.name}' names no 'read' operation; the external service is the storage, so previous state is read back from it`, external.location);
-        if (external.replay === null) context.error(DiagnosticCodes.InvalidExternalSink, `Sink '${sink.name}' does not say 'replay allowed' or 'replay none'`, external.location);
         const service = services.get(external.service.toLowerCase());
         if (service === undefined) {
             context.error(DiagnosticCodes.UnknownExternalService, `Sink '${sink.name}' names unknown external service '${external.service}' - declare it with 'service ${external.service} http|grpc'`, external.location);
@@ -236,6 +265,7 @@ export function validateExternalServices(application: ApplicationSyntax, context
         checkOperation(external.upsert, 'Upsert', sink.name, service, external.location, context);
         checkOperation(external.remove, 'Remove', sink.name, service, external.location, context);
         checkOperation(external.read, 'Read', sink.name, service, external.location, context);
+        checkReplay(sink.name, external, service, context);
     }
     const personal = new Set(application.concepts.filter(concept => concept.attributes.some(attribute => attribute.name === 'pii' || attribute.name === 'sensitive')).map(concept => concept.name));
     const carries = (properties: readonly PropertySyntax[], visited = new Set<string>()): boolean => properties.some(property => {

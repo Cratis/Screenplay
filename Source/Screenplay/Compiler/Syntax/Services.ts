@@ -9,6 +9,9 @@ export type ServiceProtocol = 'Http' | 'Grpc';
 // The part a service operation plays when its service stores a read model.
 export type ServiceOperationRole = 'Upsert' | 'Remove' | 'Read';
 
+// What an operation says about repeating a write: nothing, 'idempotent' or 'not idempotent'.
+export type ServiceOperationIdempotency = 'Unspecified' | 'Idempotent' | 'NotIdempotent';
+
 // What replaying an observer that writes to an external service does.
 export type SinkReplay = 'Allowed' | 'None';
 
@@ -31,6 +34,7 @@ export interface ServiceOperationSyntax extends SyntaxNode {
     readonly sendsBody: boolean;
     readonly keyField: string | null;
     readonly bodyField: string | null;
+    readonly idempotency: ServiceOperationIdempotency;
 }
 
 // 'service <Name> http|grpc' - an external service that stores read models for a sink. Realization metadata,
