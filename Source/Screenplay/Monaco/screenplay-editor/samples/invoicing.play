@@ -47,18 +47,25 @@ sink Reporting for readmodels
 // that holds the overdue invoices: nothing is materialized in Chronicle, the read
 // model is written in the shape the service expects and read back before every
 // write, so a write that changes nothing is never sent. The service grants the
-// permission to write, and each operation plays one role.
+// permission to write, and each operation plays one role. A write operation can say
+// whether repeating it leaves the same result: this POST is 'idempotent' because the
+// service honors the idempotency key every write carries. An HTTP operation that says
+// nothing follows its verb (DELETE is idempotent; POST and PATCH are not), and a gRPC
+// write operation must say.
 service LedgerApi http
   allow writes
-  operation PutOverdueInvoice upsert PUT /overdue-invoices/{key}
+  operation PutOverdueInvoice upsert POST /overdue-invoices/{key}
     header X-Source "invoicing"
+    idempotent
   operation DeleteOverdueInvoice remove DELETE /overdue-invoices/{key}
   operation GetOverdueInvoice read GET /overdue-invoices/{key}
     body none
 
 // A sink names the service and the operations it uses. 'replay allowed' sends the
 // writes again, with the same idempotency keys, when the observer is replayed;
-// 'replay none' makes it non-replayable.
+// 'replay none' makes it non-replayable. Replay can only narrow what the operations
+// allow: 'allowed' over a write that is not idempotent is an error (PLAY1291), and
+// leaving it out derives it from the operations.
 sink Ledger for readmodels
   external LedgerApi
     upsert PutOverdueInvoice

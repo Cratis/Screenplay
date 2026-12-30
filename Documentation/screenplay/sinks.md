@@ -121,8 +121,10 @@ service Ledger grpc
   operation PutAccount    upsert ledger.Accounts/Put
     key  accountId
     body account
+    idempotent
   operation DeleteAccount remove ledger.Accounts/Delete
     key accountId
+    idempotent
   operation GetAccount    read   ledger.Accounts/Get
     key accountId
 
@@ -149,6 +151,8 @@ An HTTP target is a verb and a route relative to the service, with a `{key}` pla
 
 A gRPC target is a unary method, `package.Service/Method`. Under it, `key <field>` names the request field that carries the key, which every gRPC operation needs, `upsert` included (Chronicle requires a key field on every operation), and `body <field>` names the request field that carries the read model; without it the read model is the request message.
 
+A write operation (`upsert` or `remove`) can also say whether repeating it leaves the same result, with an `idempotent` or `not idempotent` line. See [Idempotent operations and replay](#idempotent-operations-and-replay); a gRPC write operation must say.
+
 ### The sink
 
 `external <Service>` names the service and holds the operations the sink uses, each declared on that service with the matching role:
@@ -158,9 +162,46 @@ A gRPC target is a unary method, `package.Service/Method`. Under it, `key <field
 | `upsert <Operation>` | Writes the current state of one read model instance. Required. |
 | `remove <Operation>` | Removes one instance. Without it, a projection that removes instances of the read model is refused (`PLAY1286`). |
 | `read <Operation>` | Reads one instance back. Required: the service is the only copy of the state, so a stateful read model or reducer reads its previous state through it, and the computed state is compared with what was read before anything is written. |
-| `replay allowed\|none` | What replaying the observer does. Required. |
+| `replay allowed\|none` | What replaying the observer does. Optional: when it is left out, it derives from the operations (see below). |
 
 `replay allowed` sends the writes again with the same idempotency keys. `replay none` makes the observer non-replayable, for projections and reducers alike, because the external service is the only copy of the state.
+
+### Idempotent operations and replay
+
+Replaying a read model into an external service is only safe when repeating a write leaves the same result. That is a property of the **operation**, not of the sink, so it is declared on each write operation. Three terms are easy to confuse:
+
+| Term | Meaning |
+| --- | --- |
+| **Idempotent operation** | An operation whose repetition leaves the same result. It is your statement about the operation: `idempotent` or `not idempotent`. |
+| **Idempotency key** | The mechanism. Every write carries a stable key (an `Idempotency-Key` header for HTTP, metadata for gRPC) a service can use to ignore a repeat. Writing `idempotent` says the service honors the key, or that the write is naturally repeatable. |
+| **Replay policy** | `replay allowed\|none` on the sink. It only narrows what the operations allow; it can never widen it. |
+
+```screenplay
+service CustomersApi http
+  allow writes
+  operation CreateCustomer upsert POST /customers/{key}
+    idempotent
+  operation DeleteCustomer remove DELETE /customers/{key}
+  operation GetCustomer    read   GET    /customers/{key}
+```
+
+The `idempotent` and `not idempotent` lines go under the `operation` line, after the headers and fields. A `read` operation is inherently safe and says nothing; the line on a read is `PLAY1277`.
+
+**Effective idempotency.** The operation is idempotent as stated. When an HTTP operation says nothing, its verb decides, as in RFC 9110: `GET`, `PUT` and `DELETE` are idempotent, `POST` and `PATCH` are not. A gRPC operation has no verb, so **a gRPC `upsert` or `remove` must say** (`PLAY1290`); an unstated gRPC operation is treated as not idempotent.
+
+**What replay does with it.**
+
+| Sink says | Write operations the sink uses | Result |
+| --- | --- | --- |
+| `replay none` | any | Accepted. The observer is not replayable. |
+| `replay allowed` | all effectively idempotent | Accepted. |
+| `replay allowed` | one is not | Error `PLAY1291`, naming the operation. Mark it `idempotent` if the service honors the key, or say `replay none`. |
+| nothing | all effectively idempotent | Replay is derived as allowed. |
+| nothing | one is not | Replay is derived as none, and the compiler reports `PLAY1292` (information). |
+
+The compilation shows both sides: each operation carries what it states and whether it is effectively idempotent, and each external sink carries the effective replay beside the replay it stated.
+
+**Migrating an existing model.** The statement is optional for HTTP, so an HTTP model keeps compiling unchanged, with two exceptions that were always wrong in substance: a sink that says `replay allowed` over a `POST` or `PATCH` write is now an error (`PLAY1291`), and a sink that left out `replay`, which used to be an error, is now accepted. A gRPC model gains one error per write operation: add `idempotent` or `not idempotent` under each `upsert` and `remove` of every `service ... grpc` declaration (`PLAY1290`). Syntax JSON written before this change still reads, and an operation that does not say writes no `idempotency` member, so its bytes do not change.
 
 ### What the platform does for you
 
@@ -174,10 +215,10 @@ The service and the `external` block are realization metadata like the rest of a
 
 | `SemanticCompilation` member | Type | Holds |
 | --- | --- | --- |
-| `ExternalServices` | `ImmutableArray<SemanticExternalService>` | Each service's `Name`, `Protocol`, `AllowsWrites` and `Operations` (`Name`, `Role`, `Method`, `Route`, `Headers`, `SendsBody`, `KeyField`, `BodyField`), in declaration order. |
-| `Sinks` | `ImmutableArray<SemanticSink>` | A sink that names a service carries `External` with `Service`, `Upsert`, `Remove`, `Read` and `Replay` (`Allowed` or `None`). |
+| `ExternalServices` | `ImmutableArray<SemanticExternalService>` | Each service's `Name`, `Protocol`, `AllowsWrites` and `Operations` (`Name`, `Role`, `Method`, `Route`, `Headers`, `SendsBody`, `KeyField`, `BodyField`, `Idempotency`, `IsIdempotent`), in declaration order. |
+| `Sinks` | `ImmutableArray<SemanticSink>` | A sink that names a service carries `External` with `Service`, `Upsert`, `Remove`, `Read`, the effective `Replay` (`Allowed` or `None`) and the `StatedReplay` the sink wrote, or `null` when it left replay to be derived. |
 
-A renderer includes them in its hashed render input. In the syntax tree, `ApplicationSyntax.Services` holds the `ServiceSyntax` declarations and `SinkSyntax.External` the `ExternalSinkSyntax` block; syntax JSON omits both when empty. The design is [decision 0222](../../decisions/0222-external-services-as-sinks.md).
+A renderer includes them in its hashed render input. In the syntax tree, `ApplicationSyntax.Services` holds the `ServiceSyntax` declarations and `SinkSyntax.External` the `ExternalSinkSyntax` block; syntax JSON omits both when empty. The design is [decision 0222](../../decisions/0222-external-services-as-sinks.md); idempotency is [decision 0223](../../decisions/0223-external-service-operation-idempotency.md).
 
 ## Stores and event models
 
@@ -201,4 +242,4 @@ Renaming a sink with `propose-rename` renames its declaration and every `sink` l
 | `PLAY0938` | Warning | No read model or graph names a declared sink. |
 | `PLAY0939` | Warning | A read model's property `sink` has a type that differs only in case from a declared sink. |
 
-External services add `PLAY1277` to `PLAY1288`, listed in the [diagnostics catalogue](diagnostics.md#external-services). Both the C# and the TypeScript compiler report all of them. See the [diagnostics catalogue](diagnostics.md#sinks).
+External services add `PLAY1277` to `PLAY1288` and `PLAY1290` to `PLAY1292`, listed in the [diagnostics catalogue](diagnostics.md#external-services). Both the C# and the TypeScript compiler report all of them. See the [diagnostics catalogue](diagnostics.md#sinks).

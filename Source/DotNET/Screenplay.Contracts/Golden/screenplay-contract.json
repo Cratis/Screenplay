@@ -248,6 +248,7 @@
     "icon",
     "icons",
     "id",
+    "idempotent",
     "identified",
     "identifier",
     "identity",
@@ -139600,10 +139601,10 @@
       "severities": [
         "error"
       ],
-      "title": "The external block of a sink is malformed or leaves out the upsert operation, the read operation or replay.",
+      "title": "The external block of a sink is malformed or leaves out the upsert operation or the read operation.",
       "reserved": false,
       "retired": false,
-      "hint": "Name \u0027upsert \u003COperation\u003E\u0027, \u0027read \u003COperation\u003E\u0027 and \u0027replay allowed|none\u0027 under \u0027external \u003CService\u003E\u0027; add \u0027remove \u003COperation\u003E\u0027 to allow removals."
+      "hint": "Name \u0027upsert \u003COperation\u003E\u0027 and \u0027read \u003COperation\u003E\u0027 under \u0027external \u003CService\u003E\u0027; add \u0027remove \u003COperation\u003E\u0027 to allow removals and \u0027replay allowed|none\u0027 to state the replay policy."
     },
     {
       "code": "PLAY1280",
@@ -139724,6 +139725,42 @@
       "reserved": false,
       "retired": false,
       "hint": "Mark the property that identifies the read model with \u0027key\u0027."
+    },
+    {
+      "code": "PLAY1290",
+      "name": "GrpcWriteOperationNeedsIdempotency",
+      "severity": "error",
+      "severities": [
+        "error"
+      ],
+      "title": "An upsert or remove operation of a gRPC service does not say idempotent or not idempotent; gRPC has no verb to derive it from.",
+      "reserved": false,
+      "retired": false,
+      "hint": "Add \u0027idempotent\u0027 under the operation when the service honors the idempotency key every write carries or the write is naturally repeatable, otherwise add \u0027not idempotent\u0027."
+    },
+    {
+      "code": "PLAY1291",
+      "name": "SinkReplayOverNonIdempotentWrite",
+      "severity": "error",
+      "severities": [
+        "error"
+      ],
+      "title": "A sink says replay allowed over a write operation that is not idempotent, so replaying it would repeat a write that does not leave the same result.",
+      "reserved": false,
+      "retired": false,
+      "hint": "Mark the operation \u0027idempotent\u0027 if the service honors the idempotency key, or say \u0027replay none\u0027 on the sink. A sink can only narrow what its operations allow."
+    },
+    {
+      "code": "PLAY1292",
+      "name": "NonIdempotentWriteReplayUnstated",
+      "severity": "information",
+      "severities": [
+        "information"
+      ],
+      "title": "A sink does not state replay and uses a write operation that is not idempotent, so its observer is not replayable.",
+      "reserved": false,
+      "retired": false,
+      "hint": "State \u0027replay none\u0027 to accept that the observer is not replayable, or mark the operation \u0027idempotent\u0027 when the service honors the idempotency key."
     }
   ],
   "mcpTools": [

@@ -1926,9 +1926,9 @@ A sink can store read models in an external HTTP or gRPC service; see [External 
 
 | Code | Severity | Meaning |
 | --- | --- | --- |
-| `PLAY1277` | Error | <a id="play1277"></a>A `service` declaration, one of its lines or one of its operations is malformed for its protocol: a header that is not `service <Name> http\|grpc`, a line other than `allow writes` and `operation`, an HTTP route without `{key}`, a `read` that is not a `GET`, a `remove` that is not `DELETE` or `POST`, an `upsert` that is a `GET` or `DELETE`, or a gRPC operation of any role, `upsert` included, without `key <field>`. |
+| `PLAY1277` | Error | <a id="play1277"></a>A `service` declaration, one of its lines or one of its operations is malformed for its protocol: a header that is not `service <Name> http\|grpc`, a line other than `allow writes` and `operation`, an HTTP route without `{key}`, a `read` that is not a `GET`, a `remove` that is not `DELETE` or `POST`, an `upsert` that is a `GET` or `DELETE`, a gRPC operation of any role, `upsert` included, without `key <field>`, or an idempotency line on a `read` operation or stated twice. |
 | `PLAY1278` | Error | <a id="play1278"></a>Two services share a name, or a service declares two operations with the same name. Service names are unique application-wide and operation names are unique within their service, compared ignoring case. |
-| `PLAY1279` | Error | <a id="play1279"></a>The `external` block of a sink is malformed, or leaves out the `upsert` operation, the `read` operation or `replay allowed` / `replay none`. The external service is the storage, so previous state is read back from it. |
+| `PLAY1279` | Error | <a id="play1279"></a>The `external` block of a sink is malformed, or leaves out the `upsert` operation or the `read` operation. `replay allowed` / `replay none` is optional. The external service is the storage, so previous state is read back from it. |
 | `PLAY1280` | Error | <a id="play1280"></a>A sink names an external service the application does not declare. |
 | `PLAY1281` | Error | <a id="play1281"></a>A sink names an operation its external service does not declare. |
 | `PLAY1282` | Error | <a id="play1282"></a>A sink uses an operation for a role it does not play, such as a `read` operation named as `upsert`. |
@@ -1938,6 +1938,9 @@ A sink can store read models in an external HTTP or gRPC service; see [External 
 | `PLAY1286` | Error | <a id="play1286"></a>A projection removes instances of a read model whose external sink names no `remove` operation. Add `remove <Operation>` to the sink or stop removing. |
 | `PLAY1287` | Information | <a id="play1287"></a>A capture polls an external service that a sink also writes, so a change can return as an event. The stored state is compared before every write and a causation chain that repeats the same service and key parks the partition. |
 | `PLAY1288` | Warning | <a id="play1288"></a>An external service is declared but no sink names it and no capture polls it. |
+| `PLAY1290` | Error | <a id="play1290"></a>An `upsert` or `remove` operation of a gRPC service does not say `idempotent` or `not idempotent`. gRPC has no verb to derive it from, so the author states it. An HTTP operation never has to. See [Idempotent operations and replay](sinks.md#idempotent-operations-and-replay). |
+| `PLAY1291` | Error | <a id="play1291"></a>A sink says `replay allowed` over a write operation that is not idempotent, by its statement or by its `POST` or `PATCH` verb. Mark the operation `idempotent` when the service honors the idempotency key, or say `replay none`. A sink can only narrow what its operations allow. |
+| `PLAY1292` | Information | <a id="play1292"></a>A sink states no `replay` and uses a write operation that is not idempotent, so its observer is not replayable. State `replay none` to accept that, or mark the operation `idempotent`. |
 
 ## Storylines
 

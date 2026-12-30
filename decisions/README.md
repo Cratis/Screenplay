@@ -210,3 +210,4 @@
 | [0220](0220-stream-id-prefixes-esm-v89.md) | A keyed stream may declare a stream id prefix, admitted by ESM v89 | proposed | none | — | Cratis/Screenplay#1429 |
 | [0221](0221-computed-query-day-differences.md) | A query can return the number of days between two dates | proposed | none | — | Cratis/Screenplay#1600 |
 | [0222](0222-external-services-as-sinks.md) | An external HTTP or gRPC service can be the storage of a read model | proposed | none | — | Cratis/Screenplay#1670 |
+| [0223](0223-external-service-operation-idempotency.md) | Idempotency is declared on each write operation of an external service | proposed | none | — | Cratis/Screenplay#1670 |

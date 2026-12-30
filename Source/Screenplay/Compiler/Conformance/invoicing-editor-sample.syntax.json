@@ -26207,8 +26207,9 @@
               "value": "invoicing"
             }
           ],
+          "idempotency": "Idempotent",
           "keyField": null,
-          "method": "PUT",
+          "method": "POST",
           "name": "PutOverdueInvoice",
           "role": "Upsert",
           "route": "/overdue-invoices/{key}",
@@ -26218,6 +26219,7 @@
           "kind": "ServiceOperationSyntax",
           "bodyField": null,
           "headers": [],
+          "idempotency": "Unspecified",
           "keyField": null,
           "method": "DELETE",
           "name": "DeleteOverdueInvoice",
@@ -26229,6 +26231,7 @@
           "kind": "ServiceOperationSyntax",
           "bodyField": null,
           "headers": [],
+          "idempotency": "Unspecified",
           "keyField": null,
           "method": "GET",
           "name": "GetOverdueInvoice",
