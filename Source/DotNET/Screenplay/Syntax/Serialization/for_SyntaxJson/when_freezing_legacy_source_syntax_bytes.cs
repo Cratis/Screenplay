@@ -303,6 +303,11 @@ public partial class when_freezing_legacy_source_syntax_bytes
             if (name == "invoicing-sample" || name == "invoicing-editor-sample")
             {
                 text = ExternalServiceSample().Replace(ExternalSinkSample().Replace(text, string.Empty), string.Empty);
+
+                // The legacy capture reads its list the way it always did; response, paging and pages are additive settings with their own specs.
+                text = text.Replace(",{\"kind\":\"CaptureSourceSettingSyntax\",\"name\":\"response\",\"value\":\"data.items\"}", string.Empty, StringComparison.Ordinal)
+                    .Replace(",{\"kind\":\"CaptureSourceSettingSyntax\",\"name\":\"paging\",\"value\":\"token meta.cursor as after\"}", string.Empty, StringComparison.Ordinal)
+                    .Replace(",{\"kind\":\"CaptureSourceSettingSyntax\",\"name\":\"pages\",\"value\":\"20\"}", string.Empty, StringComparison.Ordinal);
                 text = text.Replace(",\"thenNoEvents\":true", string.Empty, StringComparison.Ordinal)
                     .Replace(",\"isSubject\":true", string.Empty, StringComparison.Ordinal)
 
