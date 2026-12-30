@@ -824,6 +824,7 @@ public sealed partial class ScreenplayPrinter :
                     if (!operation.SendsBody) writer.Line("body none");
                     if (operation.KeyField is not null) writer.Line($"key {operation.KeyField}");
                     if (operation.BodyField is not null) writer.Line($"body {operation.BodyField}");
+                    if (operation.Idempotency != ServiceOperationIdempotency.Unspecified) writer.Line(operation.Idempotency == ServiceOperationIdempotency.Idempotent ? "idempotent" : "not idempotent");
                 }
             }
         }

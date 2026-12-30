@@ -40,4 +40,10 @@ public record ServiceOperationSyntax(
     /// model is the request message.
     /// </summary>
     public string? BodyField { get; init; }
+
+    /// <summary>
+    /// Gets what the operation says about repeating it: <c>idempotent</c>, <c>not idempotent</c> or nothing. Only a write
+    /// operation (<c>upsert</c> or <c>remove</c>) says; a read is inherently safe.
+    /// </summary>
+    public ServiceOperationIdempotency Idempotency { get; init; } = ServiceOperationIdempotency.Unspecified;
 }

@@ -180,7 +180,8 @@ const omittedWhenDefault: Record<string, Record<string, unknown>> = {
     LayoutSyntax: { restrictsScopes: false },
     ScreenTemplateSyntax: { restrictsScopes: false },
     DialogTemplateSyntax: { restrictsScopes: false },
-    SlotSyntax: { routed: false, primary: false, optional: false }
+    SlotSyntax: { routed: false, primary: false, optional: false },
+    ServiceOperationSyntax: { idempotency: 'Unspecified' }
 };
 
 // The composition members the C# writer leaves out while they hold their default (CompositionDefaults.cs).

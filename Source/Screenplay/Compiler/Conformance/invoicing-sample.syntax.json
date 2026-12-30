@@ -26207,8 +26207,9 @@
               "value": "invoicing"
             }
           ],
+          "idempotency": "Idempotent",
           "keyField": null,
-          "method": "PUT",
+          "method": "POST",
           "name": "PutOverdueInvoice",
           "role": "Upsert",
           "route": "/overdue-invoices/{key}",

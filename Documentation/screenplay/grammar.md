@@ -507,13 +507,19 @@ SinkReplay     = "replay", ( "allowed" | "none" ), NL ;
 (* An external block stores the sink's read models in an external service. The
    service must exist (PLAY1280), allow writes (PLAY1283), declare each named
    operation with the matching role (PLAY1281, PLAY1282), and the block needs
-   upsert, read and replay (PLAY1279). Only a "for readmodels" sink may have one
-   (PLAY1284). *)
+   upsert and read (PLAY1279); replay is optional and can only narrow what the
+   write operations allow (PLAY1291, PLAY1292). Only a "for readmodels" sink may
+   have one (PLAY1284). *)
 ServiceDecl    = "service", Ident, ( "http" | "grpc" ), NL,
                  [ INDENT, { "allow", "writes", NL | ServiceOperation }, DEDENT ] ;
 ServiceOperation = "operation", Ident, ( "upsert" | "remove" | "read" ),
                  ( HttpVerb, "/" Route | GrpcMethod ), NL,
-                 [ INDENT, { HeaderLine | "body", "none", NL | ( "key" | "body" ), Ident, NL }, DEDENT ] ;
+                 [ INDENT, { HeaderLine | "body", "none", NL | ( "key" | "body" ), Ident, NL
+                           | OperationIdempotency }, DEDENT ] ;
+(* A write operation (upsert or remove) says whether repeating it leaves the same
+   result. An HTTP operation defaults from its verb; a gRPC write operation must
+   say (PLAY1290). A read operation says nothing (PLAY1277). *)
+OperationIdempotency = ( "idempotent" | "not", "idempotent" ), NL ;
 HttpVerb       = "GET" | "POST" | "PUT" | "PATCH" | "DELETE" ;
 GrpcMethod     = Ident, { ".", Ident }, "/", Ident ;
 HeaderLine     = "header", Ident, StringLit, NL ;

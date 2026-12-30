@@ -37,6 +37,7 @@ const document = [
     '        month Month',
     '      graph Organization',
     '        sink People',
+    '    idempotent',
 ];
 
 describe('when highlighting sinks', () => {
@@ -73,6 +74,10 @@ describe('when highlighting sinks', () => {
         isKeyword(7, 'upsert').should.be.true;
         isKeyword(8, 'replay').should.be.true;
         isKeyword(8, 'allowed').should.be.true;
+    });
+
+    it('should highlight the idempotency line of an operation', () => {
+        isKeyword(17, 'idempotent').should.be.true;
     });
 
     it('should not highlight the sink name as a keyword', () => {

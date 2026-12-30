@@ -104,9 +104,17 @@ internal static class ExternalServiceValidator
                     context.Error(DiagnosticCodes.InvalidExternalService, $"Upsert operation '{operation.Name}' of service '{service.Name}' must use PUT, POST or PATCH", operation.Location);
                 }
             }
-            else if (operation.KeyField is null)
+            else
             {
-                context.Error(DiagnosticCodes.InvalidExternalService, $"{operation.Role} operation '{operation.Name}' of gRPC service '{service.Name}' must name its request field with 'key <field>'", operation.Location);
+                if (operation.KeyField is null)
+                {
+                    context.Error(DiagnosticCodes.InvalidExternalService, $"{operation.Role} operation '{operation.Name}' of gRPC service '{service.Name}' must name its request field with 'key <field>'", operation.Location);
+                }
+
+                if (operation.Role != ServiceOperationRole.Read && operation.Idempotency == ServiceOperationIdempotency.Unspecified)
+                {
+                    context.Error(DiagnosticCodes.GrpcWriteOperationNeedsIdempotency, $"{operation.Role} operation '{operation.Name}' of gRPC service '{service.Name}' must say 'idempotent' or 'not idempotent'; gRPC has no verb to derive it from", operation.Location);
+                }
             }
         }
     }
@@ -121,7 +129,6 @@ internal static class ExternalServiceValidator
 
         if (external.Upsert is null) context.Error(DiagnosticCodes.InvalidExternalSink, $"Sink '{sink.Name}' names no 'upsert' operation", external.Location);
         if (external.Read is null) context.Error(DiagnosticCodes.InvalidExternalSink, $"Sink '{sink.Name}' names no 'read' operation; the external service is the storage, so previous state is read back from it", external.Location);
-        if (external.Replay is null) context.Error(DiagnosticCodes.InvalidExternalSink, $"Sink '{sink.Name}' does not say 'replay allowed' or 'replay none'", external.Location);
 
         if (!services.TryGetValue(external.Service, out var service))
         {
@@ -138,6 +145,22 @@ internal static class ExternalServiceValidator
         Check(external.Upsert, ServiceOperationRole.Upsert, sink, service, context, external);
         Check(external.Remove, ServiceOperationRole.Remove, sink, service, context, external);
         Check(external.Read, ServiceOperationRole.Read, sink, service, context, external);
+        CheckReplay(sink, external, service, context);
+    }
+
+    static void CheckReplay(SinkSyntax sink, ExternalSinkSyntax external, ServiceSyntax service, ParserContext context)
+    {
+        var fixedBy = ServiceOperationIdempotencies.WritesOf(service, external).Where(operation => !ServiceOperationIdempotencies.IsIdempotent(service.Protocol, operation)).ToList();
+        if (fixedBy.Count == 0) return;
+        var names = string.Join(", ", fixedBy.Select(operation => $"'{operation.Name}'"));
+        if (external.Replay == SinkReplay.Allowed)
+        {
+            context.Error(DiagnosticCodes.SinkReplayOverNonIdempotentWrite, $"Sink '{sink.Name}' says 'replay allowed', but write operation {names} of service '{service.Name}' is not idempotent; mark it 'idempotent' if the service honors the idempotency key, or say 'replay none'", external.Location);
+        }
+        else if (external.Replay is null)
+        {
+            context.Add(new(DiagnosticSeverity.Information, DiagnosticCodes.NonIdempotentWriteReplayUnstated, $"Sink '{sink.Name}' states no replay and write operation {names} of service '{service.Name}' is not idempotent, so its observer is not replayable", external.Location));
+        }
     }
 
     static void Check(string? name, ServiceOperationRole role, SinkSyntax sink, ServiceSyntax service, ParserContext context, ExternalSinkSyntax external)

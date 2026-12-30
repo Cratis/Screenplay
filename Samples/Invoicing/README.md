@@ -34,7 +34,7 @@ The invoice list sends search text to `ListInvoices.search`. The query matches i
 
 ## An external service as a sink
 
-`service LedgerApi http` declares an external service with `allow writes` and three named operations, one for each role: `upsert`, `remove` and `read`. `sink Ledger for readmodels` names the service and the operations it uses, and says what a replay does (`replay allowed` or `replay none`). `OverdueInvoicesReadModel` chooses it with `sink Ledger`. The external service is the storage, so nothing is materialized in Chronicle, and the read operation reads previous state back. Like every sink, the declarations are realization metadata outside portable ESM.
+`service LedgerApi http` declares an external service with `allow writes` and three named operations, one for each role: `upsert`, `remove` and `read`. `sink Ledger for readmodels` names the service and the operations it uses, and says what a replay does (`replay allowed` or `replay none`, which can only narrow what the operations allow). The `PutOverdueInvoice` `POST` states `idempotent`, because the service honors the idempotency key; without it the verb would make it not idempotent and `replay allowed` would be an error (`PLAY1291`). `OverdueInvoicesReadModel` chooses it with `sink Ledger`. The external service is the storage, so nothing is materialized in Chronicle, and the read operation reads previous state back. Like every sink, the declarations are realization metadata outside portable ESM.
 
 ## A named sink
 
@@ -217,7 +217,7 @@ queries' performers read the central bank feed, a credit bureau, an invoice regi
 | `filter status = "overdue"` under `data … via query`: show overdue invoices using a fixed query argument, preserving the query's own tenant narrowing | InvoiceList |
 | `readmodel` with explicit `passive`, consumed only by a command `reads` | InvoiceReservations |
 | `sink Reporting for readmodels` at the root and `sink Reporting` in a read model | application root, InvoiceLineReport |
-| `service LedgerApi http` with `allow writes` and `operation` lines, and `sink Ledger for readmodels` with an `external` block (`upsert`, `remove`, `read`, `replay`) | application root, InvoiceDashboard |
+| `service LedgerApi http` with `allow writes` and `operation` lines, and `sink Ledger for readmodels` with an `external` block (`upsert`, `remove`, `read`, `replay`), and an `idempotent` line under a write operation | application root, InvoiceDashboard |
 | Pending `handler implementation` with hint and unconditional `produces`; attached inline/file handlers; `concurrency` | ApplyLateFee (ESM v23 result contract), ProcessInvoiceBatch, ArchiveOldInvoices, RegisterInvoice |
 | `event` with `generation 2`, `file`, `tag` (name, string, `$env`, `$context`), an `@tag` escaped property | RegisterInvoice, TagInvoice |
 | `constraint` with `unique … on`, a composite `unique a, b on`, `unique event`, `released by`, `ignore casing`, `message` | RegisterInvoice, RecordPayment |

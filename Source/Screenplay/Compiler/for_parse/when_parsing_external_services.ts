@@ -3,6 +3,7 @@
 
 import { describe, it } from 'vitest';
 import { parse } from '../ScreenplayCompiler';
+import { isIdempotent } from '../Parsing/Services';
 import { toSyntaxJson } from '../Syntax/SyntaxJson';
 
 const http = [
@@ -21,8 +22,10 @@ const grpc = [
     '  operation PutAccount upsert ledger.Accounts/Put',
     '    key accountId',
     '    body account',
+    '    idempotent',
     '  operation DeleteAccount remove ledger.Accounts/Delete',
     '    key accountId',
+    '    not idempotent',
     '  operation GetAccount read ledger.Accounts/Get',
     '    key accountId',
     ''
@@ -73,6 +76,60 @@ describe('when parsing external services', () => {
     it('should read the method and fields of a grpc operation', () => {
         const put = parse(grpc).value.services![0].operations[0];
         `${put.method} ${put.route} ${put.keyField} ${put.bodyField}`.should.equal('ledger.Accounts/Put null accountId account');
+    });
+
+    it('should read what a write operation states about idempotency', () => {
+        parse(grpc).value.services![0].operations.map(operation => operation.idempotency).should.deep.equal(['Idempotent', 'NotIdempotent', 'Unspecified']);
+    });
+
+    it('should leave an http operation that does not say unspecified', () => {
+        parse(http).value.services![0].operations.every(operation => operation.idempotency === 'Unspecified').should.equal(true);
+    });
+
+    it('should write the idempotency of an operation to syntax json', () => {
+        (toSyntaxJson(parse(grpc).value) as { services: { operations: { idempotency: string }[] }[] }).services[0].operations[0].idempotency.should.equal('Idempotent');
+    });
+
+    it('should resolve the effective idempotency from the verb and the statement', () => {
+        const operation = (method: string, idempotency: 'Unspecified' | 'Idempotent' | 'NotIdempotent') => ({ method, idempotency }) as Parameters<typeof isIdempotent>[1];
+        ['GET', 'PUT', 'DELETE'].every(verb => isIdempotent('Http', operation(verb, 'Unspecified'))).should.equal(true);
+        ['POST', 'PATCH'].some(verb => isIdempotent('Http', operation(verb, 'Unspecified'))).should.equal(false);
+        isIdempotent('Http', operation('POST', 'Idempotent')).should.equal(true);
+        isIdempotent('Http', operation('PUT', 'NotIdempotent')).should.equal(false);
+        isIdempotent('Grpc', operation('p.S/M', 'Unspecified')).should.equal(false);
+    });
+
+    it('should report a grpc write operation that does not say whether it is idempotent', () => {
+        codes(grpc.replace('    idempotent\n', '').replace('    not idempotent\n', '')).should.include('PLAY1290');
+    });
+
+    it('should not ask a grpc read operation to say', () => {
+        codes(grpc).should.not.include('PLAY1290');
+    });
+
+    it('should refuse an idempotency line on a read operation and a repeated one', () => {
+        codes('service Api http\n  operation Get read GET /c/{key}\n    idempotent').should.include('PLAY1277');
+        codes('service Api http\n  operation Put upsert PUT /c/{key}\n    idempotent\n    not idempotent').should.include('PLAY1277');
+    });
+
+    it('should refuse replay allowed over a write that is not idempotent', () => {
+        codes(replace('upsert PUT', 'upsert POST')).should.include('PLAY1291');
+        codes(replace('remove DELETE', 'remove POST')).should.include('PLAY1291');
+        codes(replace('operation PutCustomer upsert PUT /customers/{key}\n', 'operation PutCustomer upsert PUT /customers/{key}\n    not idempotent\n')).should.include('PLAY1291');
+    });
+
+    it('should accept replay allowed over a post upsert that says idempotent and replay none over any write', () => {
+        codes(replace('operation PutCustomer upsert PUT /customers/{key}\n', 'operation PutCustomer upsert POST /customers/{key}\n    idempotent\n')).should.deep.equal([]);
+        codes(replace('upsert PUT', 'upsert POST').replace('replay allowed', 'replay none')).should.deep.equal([]);
+    });
+
+    it('should report information when replay is left out over a write that is not idempotent', () => {
+        const diagnostics = parse(replace('upsert PUT', 'upsert POST').replace('    replay allowed\n', '')).diagnostics.filter(diagnostic => diagnostic.code === 'PLAY1292');
+        diagnostics.map(diagnostic => diagnostic.severity).should.deep.equal(['information']);
+    });
+
+    it('should accept a sink that states no replay over idempotent writes', () => {
+        parse(replace('    replay allowed\n', '')).diagnostics.filter(diagnostic => diagnostic.code === 'PLAY1292' || diagnostic.code === 'PLAY1279').should.deep.equal([]);
     });
 
     it('should read the external block of a sink', () => {
@@ -153,7 +210,6 @@ describe('when parsing external services', () => {
         ['a route without the key', replace('PUT /customers/{key}', 'PUT /customers'), 'PLAY1277'],
         ['no read operation', replace('    read GetCustomer\n', ''), 'PLAY1279'],
         ['no upsert operation', replace('    upsert PutCustomer\n', ''), 'PLAY1279'],
-        ['no replay setting', replace('    replay allowed\n', ''), 'PLAY1279'],
         ['an unknown service', replace('external CustomersApi', 'external Missing'), 'PLAY1280'],
         ['an unknown operation', replace('    upsert PutCustomer', '    upsert Missing'), 'PLAY1281'],
         ['an operation of another role', replace('    upsert PutCustomer', '    upsert GetCustomer'), 'PLAY1282'],

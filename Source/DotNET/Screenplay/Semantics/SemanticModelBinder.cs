@@ -273,7 +273,10 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
         internal ImmutableArray<SemanticSink> Sinks => [.. syntax.Sinks.Select(sink => new SemanticSink(sink.Name, sink.Stores == SinkKind.Graphs ? SemanticSinkKind.Graphs : SemanticSinkKind.ReadModels)
         {
             External = sink.External is { Upsert: { } upsert, Read: { } read } external
-                ? new SemanticExternalSink(external.Service, upsert, external.Remove, read, external.Replay == SinkReplay.None ? SemanticSinkReplay.None : SemanticSinkReplay.Allowed)
+                ? new SemanticExternalSink(external.Service, upsert, external.Remove, read, (SemanticSinkReplay)(int)ServiceOperationIdempotencies.EffectiveReplay(syntax.Services.FirstOrDefault(service => string.Equals(service.Name, external.Service, StringComparison.OrdinalIgnoreCase)), external))
+                {
+                    StatedReplay = (SemanticSinkReplay?)(int?)external.Replay
+                }
                 : null
         })];
 
@@ -289,7 +292,11 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
                 operation.Headers.ToImmutableDictionary(header => header.Name, header => header.Value, StringComparer.OrdinalIgnoreCase),
                 operation.SendsBody,
                 operation.KeyField,
-                operation.BodyField))]))];
+                operation.BodyField)
+            {
+                Idempotency = (SemanticServiceOperationIdempotency)(int)operation.Idempotency,
+                IsIdempotent = operation.Role == ServiceOperationRole.Read || ServiceOperationIdempotencies.IsIdempotent(service.Protocol, operation)
+            })]))];
 
         internal ImmutableArray<SemanticSecretDeclaration> Secrets => [.. syntax.Secrets.Select(secret => new SemanticSecretDeclaration(secret.Name, secret.Description))];
 

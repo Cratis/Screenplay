@@ -221,6 +221,7 @@ internal static partial class ServiceParser
         var sendsBody = true;
         string? keyField = null;
         string? bodyField = null;
+        var idempotency = ServiceOperationIdempotency.Unspecified;
         var seen = new HashSet<string>(StringComparer.Ordinal);
         while (context.TryPeekChild(line.Indent, out var child))
         {
@@ -245,13 +246,19 @@ internal static partial class ServiceParser
                     else if (keyword == "key") keyField = field.Groups[2].Value;
                     else bodyField = field.Groups[2].Value;
                     break;
+                case "idempotent" when child.Content == "idempotent":
+                case "not" when child.Content == "not idempotent":
+                    if (role == ServiceOperationRole.Read) context.Error(DiagnosticCodes.InvalidExternalService, $"Read operation '{name}' of service '{service}' says '{child.Content}'; only an upsert or remove operation does, a read is inherently safe", child.Location);
+                    else if (!seen.Add("idempotent")) context.Error(DiagnosticCodes.InvalidExternalService, $"Operation '{name}' of service '{service}' says its idempotency more than once", child.Location);
+                    else idempotency = keyword == "not" ? ServiceOperationIdempotency.NotIdempotent : ServiceOperationIdempotency.Idempotent;
+                    break;
                 default:
                     context.Error(DiagnosticCodes.InvalidExternalService, $"Unexpected '{child.Content}' in operation '{name}' of {(protocol == ServiceProtocol.Http ? "an HTTP" : "a gRPC")} service", child.Location);
                     break;
             }
         }
 
-        return new(name, role, method, route, line.Location) { Headers = headers, SendsBody = sendsBody, KeyField = keyField, BodyField = bodyField };
+        return new(name, role, method, route, line.Location) { Headers = headers, SendsBody = sendsBody, KeyField = keyField, BodyField = bodyField, Idempotency = idempotency };
     }
 
     [GeneratedRegex(@"^service\s+([A-Za-z_]\w*)\s+(http|grpc)$", RegexOptions.NonBacktracking)]

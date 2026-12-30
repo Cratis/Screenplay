@@ -259,6 +259,8 @@ describe('when validating a document with a problem of every coded kind', () => 
             'sink Store for readmodels', '  external Api', '    upsert', 'sink Missing for readmodels', '  external Nowhere', '    upsert Put', '    read Get', '    replay none',
             'sink Wrong for readmodels', '  external Ledger', '    upsert Get', '    read Del', '    replay allowed', 'sink Graphs for graphs', '  external Ledger', '    upsert Put', '    read Get', '    replay none',
             'sink NoWrites for readmodels', '  external Ledger', '    upsert Put', '    read Get', '    replay none', '    remove Missing',
+            'service Posts http', '  allow writes', '  operation Post upsert POST /p/{key}', '  operation PGet read GET /p/{key}',
+            'sink Allowed for readmodels', '  external Posts', '    upsert Post', '    read PGet', '    replay allowed', 'sink Unstated for readmodels', '  external Posts', '    upsert Post', '    read PGet',
             'module M', '  feature F', '    slice StateView S', '      event Registered', '        email Email', '      event Removed',
             '      readmodel Row', '        sink Wrong', '        id String key', '        email Email',
             '      projection P => Row', '        from Registered', '          id = $eventSourceId', '          email = email', '        remove with Removed',
