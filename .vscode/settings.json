@@ -130,6 +130,8 @@
         "Gridlines",
         "Grpc",
         "HMACSHA",
+        "idempotency",
+        "idempotent",
         "inheritdoc",
         "inputgroup",
         "inputswitch",
