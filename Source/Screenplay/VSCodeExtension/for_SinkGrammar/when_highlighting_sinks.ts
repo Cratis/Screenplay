@@ -38,6 +38,13 @@ const document = [
     '      graph Organization',
     '        sink People',
     '    idempotent',
+    '  managed identity scope "api://x/.default" client "abc"',
+    '    header X-Key secret "api-key"',
+    '      capture C',
+    '        source api',
+    '          response data.items',
+    '          paging token meta.cursor as after',
+    '          pages 20',
 ];
 
 describe('when highlighting sinks', () => {
@@ -78,6 +85,17 @@ describe('when highlighting sinks', () => {
 
     it('should highlight the idempotency line of an operation', () => {
         isKeyword(17, 'idempotent').should.be.true;
+    });
+
+    it('should highlight a managed identity', () => {
+        isKeyword(18, 'managed').should.be.true;
+    });
+
+    it('should highlight the paging settings of an API capture source', () => {
+        isKeyword(22, 'response').should.be.true;
+        isKeyword(23, 'paging').should.be.true;
+        isKeyword(23, 'token').should.be.true;
+        isKeyword(24, 'pages').should.be.true;
     });
 
     it('should not highlight the sink name as a keyword', () => {

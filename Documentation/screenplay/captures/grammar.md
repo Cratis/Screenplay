@@ -184,7 +184,7 @@ capture LegacyInvoiceCapture
 
 ### Source Block
 
-Declares where the captured data comes from. The source kind and its settings are both free-form identifiers - `api`, `webhook` and `message` are the source kinds in active use, each with its own conventional settings (`api`/`route`/`poll` for `api`, `path` for `webhook`, `topic` for `message`), but the grammar itself does not restrict either:
+Declares where the captured data comes from. The source kind and its settings are both free-form identifiers - `api`, `webhook` and `message` are the source kinds in active use, each with its own conventional settings (`api`/`route`/`poll`/`response`/`paging`/`pages` for `api`, `path` for `webhook`, `topic` for `message`), but the grammar itself does not restrict either; the compiler checks `response`, `paging` and `pages` on an `api` source (see [wrapped lists and paging](../captures.md#wrapped-lists-and-paging)):
 
 ```ebnf
 SourceBlock = "source", Ident, NL,

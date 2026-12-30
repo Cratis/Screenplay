@@ -998,4 +998,12 @@ export const DiagnosticCodes = {
     GrpcWriteOperationNeedsIdempotency: 'PLAY1290',
     SinkReplayOverNonIdempotentWrite: 'PLAY1291',
     NonIdempotentWriteReplayUnstated: 'PLAY1292',
+    RetiredExternalServiceEnvironmentValue: 'PLAY1293',
+    InvalidStoredSecretName: 'PLAY1294',
+    InvalidStoredSecretKeyPlaceholder: 'PLAY1295',
+    InvalidCaptureApiResponse: 'PLAY1296',
+    InvalidCapturePaging: 'PLAY1297',
+    InvalidCapturePages: 'PLAY1298',
+    CaptureApiSettingNotForSource: 'PLAY1299',
+    CapturePagesWithoutPaging: 'PLAY1300',
 } as const;

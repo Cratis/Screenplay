@@ -29,6 +29,7 @@ internal static class ExternalServiceValidator
                 continue;
             }
 
+            ValidateManagedIdentity(service, context);
             ValidateOperations(service, context);
         }
 
@@ -57,6 +58,7 @@ internal static class ExternalServiceValidator
 
             foreach (var capture in slice.Captures)
             {
+                CaptureApiSettingsValidator.Validate(capture, services, context);
                 var api = capture.Source?.Settings.FirstOrDefault(setting => setting.Name == "api");
                 if (api is not null && services.TryGetValue(api.Value, out var captured)) polled.Add(captured.Name);
                 if (api is not null && services.TryGetValue(api.Value, out var service) && service.AllowsWrites && used.Contains(service.Name))
@@ -72,6 +74,64 @@ internal static class ExternalServiceValidator
         }
     }
 
+    static void ValidateManagedIdentity(ServiceSyntax service, ParserContext context)
+    {
+        if (service.ManagedIdentity is not { } identity) return;
+        if (string.IsNullOrWhiteSpace(identity.Scope))
+        {
+            context.Error(DiagnosticCodes.InvalidExternalService, $"Service '{service.Name}' declares 'managed identity' with an empty scope; name the scope a token is requested for", identity.Location);
+        }
+
+        if (identity.ClientId is not null && string.IsNullOrWhiteSpace(identity.ClientId))
+        {
+            context.Error(DiagnosticCodes.InvalidExternalService, $"Service '{service.Name}' declares 'managed identity' with an empty client id; leave 'client' out for the system-assigned identity", identity.Location);
+        }
+    }
+
+    static void ValidateSecrets(ServiceSyntax service, ServiceOperationSyntax operation, ParserContext context)
+    {
+        foreach (var header in operation.Headers)
+        {
+            if (header.Secret is not null) CheckSecretName(header.Secret, $"header '{header.Name}'", operation, service, header.Location, context);
+            else if (StoredSecretNames.HasEnvironmentValue(header.Value)) RetiredEnvironmentValue($"header '{header.Name}'", operation, service, header.Location, context);
+        }
+
+        if (operation.Route is not null && StoredSecretNames.HasEnvironmentValue(operation.Route)) RetiredEnvironmentValue("route", operation, service, operation.Location, context);
+        var properties = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var bodySecret in operation.BodySecrets)
+        {
+            CheckSecretName(bodySecret.Secret, $"body property '{bodySecret.Property}'", operation, service, bodySecret.Location, context);
+            if (!properties.Add(bodySecret.Property)) context.Error(DiagnosticCodes.InvalidExternalService, $"Operation '{operation.Name}' of service '{service.Name}' adds body property '{bodySecret.Property}' more than once", bodySecret.Location);
+        }
+
+        if (operation.BodySecrets.Any() && !operation.SendsBody)
+        {
+            context.Error(DiagnosticCodes.InvalidExternalService, $"Operation '{operation.Name}' of service '{service.Name}' says 'body none' and also adds a body property from a secret; an operation without a body cannot carry one", operation.BodySecrets.First().Location);
+        }
+    }
+
+    static void RetiredEnvironmentValue(string where, ServiceOperationSyntax operation, ServiceSyntax service, SourceLocation location, ParserContext context) =>
+        context.Error(DiagnosticCodes.RetiredExternalServiceEnvironmentValue, $"The {where} of operation '{operation.Name}' of service '{service.Name}' reads the server environment with '{{env:NAME}}', which is retired; use a fixed value or a stored secret ('header <Name> secret \"<name>\"')", location);
+
+    static void CheckSecretName(string name, string where, ServiceOperationSyntax operation, ServiceSyntax service, SourceLocation location, ParserContext context)
+    {
+        switch (StoredSecretNames.Check(name))
+        {
+            case StoredSecretNames.Problem.Empty:
+                context.Error(DiagnosticCodes.InvalidStoredSecretName, $"The {where} of operation '{operation.Name}' of service '{service.Name}' names an empty stored secret", location);
+                break;
+            case StoredSecretNames.Problem.InvalidCharacters:
+                context.Error(DiagnosticCodes.InvalidStoredSecretName, $"Stored secret name '{name}' of the {where} of operation '{operation.Name}' of service '{service.Name}' may hold only letters, digits and '.', '_', '-' or '/'", location);
+                break;
+            case StoredSecretNames.Problem.RetiredEnvironmentValue:
+                RetiredEnvironmentValue(where, operation, service, location, context);
+                break;
+            case StoredSecretNames.Problem.Placeholder:
+                context.Error(DiagnosticCodes.InvalidStoredSecretKeyPlaceholder, $"Stored secret name '{name}' of the {where} of operation '{operation.Name}' of service '{service.Name}' misuses a placeholder; '{{key}}' is the only one and may appear once", location);
+                break;
+        }
+    }
+
     static void ValidateOperations(ServiceSyntax service, ParserContext context)
     {
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -82,6 +142,7 @@ internal static class ExternalServiceValidator
                 context.Error(DiagnosticCodes.DuplicateExternalService, $"Service '{service.Name}' declares operation '{operation.Name}' more than once", operation.Location);
             }
 
+            ValidateSecrets(service, operation, context);
             if (service.Protocol == ServiceProtocol.Http)
             {
                 if (operation.Route?.Contains("{key}", StringComparison.Ordinal) == false)

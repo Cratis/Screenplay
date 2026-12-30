@@ -27,6 +27,18 @@ public sealed record SemanticServiceOperation(
     string? BodyField)
 {
     /// <summary>
+    /// Gets the HTTP headers whose value comes from a stored secret, by header name, to the name of the secret (which may hold
+    /// a <c>{key}</c> placeholder). A secret is never a value in the model.
+    /// </summary>
+    public ImmutableDictionary<string, string> SecretHeaders { get; init; } = ImmutableDictionary<string, string>.Empty;
+
+    /// <summary>
+    /// Gets the body properties an HTTP operation adds whose value comes from a stored secret, by property name, to the name of
+    /// the secret (which may hold a <c>{key}</c> placeholder).
+    /// </summary>
+    public ImmutableDictionary<string, string> BodySecrets { get; init; } = ImmutableDictionary<string, string>.Empty;
+
+    /// <summary>
     /// Gets what the author states about repeating the operation. <see cref="SemanticServiceOperationIdempotency.Unspecified"/>
     /// for a read and for an operation that leaves it to its HTTP verb.
     /// </summary>

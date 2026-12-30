@@ -278,7 +278,9 @@ export abstract class ScreenplaySyntaxWalker extends ScreenPresentationSyntaxWal
         syntax.operations.forEach(operation => {
             this.visitNode(operation);
             operation.headers.forEach(header => this.visitNode(header));
+            (operation.bodySecrets ?? []).forEach(secret => this.visitNode(secret));
         });
+        if (syntax.managedIdentity !== undefined && syntax.managedIdentity !== null) this.visitNode(syntax.managedIdentity);
     }
 
     visitStickyNote(syntax: StickyNoteSyntax): void {

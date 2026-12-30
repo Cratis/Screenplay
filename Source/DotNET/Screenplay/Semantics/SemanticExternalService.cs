@@ -17,4 +17,11 @@ public sealed record SemanticExternalService(
     string Name,
     SemanticServiceProtocol Protocol,
     bool AllowsWrites,
-    ImmutableArray<SemanticServiceOperation> Operations);
+    ImmutableArray<SemanticServiceOperation> Operations)
+{
+    /// <summary>
+    /// Gets the managed identity calls to the service are authorized with, or <see langword="null"/> when the service declares
+    /// none. It carries no secret.
+    /// </summary>
+    public SemanticServiceManagedIdentity? ManagedIdentity { get; init; }
+}

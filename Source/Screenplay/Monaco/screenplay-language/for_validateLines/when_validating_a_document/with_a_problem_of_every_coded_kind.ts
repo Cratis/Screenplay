@@ -261,10 +261,18 @@ describe('when validating a document with a problem of every coded kind', () => 
             'sink NoWrites for readmodels', '  external Ledger', '    upsert Put', '    read Get', '    replay none', '    remove Missing',
             'service Posts http', '  allow writes', '  operation Post upsert POST /p/{key}', '  operation PGet read GET /p/{key}',
             'sink Allowed for readmodels', '  external Posts', '    upsert Post', '    read PGet', '    replay allowed', 'sink Unstated for readmodels', '  external Posts', '    upsert Post', '    read PGet',
+            'service Secrets http', '  allow writes', '  managed identity scope ""', '  operation Put upsert PUT /p/{key}/{env:T}', '    header X-A "{env:KEY}"', '    header X-B secret ""', '    body t secret "{key}-{key}"', '  operation PGet read GET /p/{key}',
+            'sink Secrets for readmodels', '  external Secrets', '    upsert Put', '    read PGet', '    replay none',
             'module M', '  feature F', '    slice StateView S', '      event Registered', '        email Email', '      event Removed',
             '      readmodel Row', '        sink Wrong', '        id String key', '        email Email',
             '      projection P => Row', '        from Registered', '          id = $eventSourceId', '          email = email', '        remove with Removed',
             '    slice Translate T', '      capture C', '        source api', '          api Ledger', '          route /rows', '          poll 5m', '        key id', '        map', '          email = email',
+            '        append Registered', '          when email', '            email = $.email',
+            '      capture D', '        source api', '          api Api', '          response $.x', '          paging token a.b', '          pages 0', '        key id', '        map', '          email = email',
+            '        append Registered', '          when email', '            email = $.email',
+            '      capture E', '        source api', '          api Ledger', '          response items', '        key id', '        map', '          email = email',
+            '        append Registered', '          when email', '            email = $.email',
+            '      capture F', '        source api', '          api Api', '          pages 5', '        key id', '        map', '          email = email',
             '        append Registered', '          when email', '            email = $.email'];
         issues.push(...validateLines(services, { compilerDiagnostics: parse(services.join('\n')).diagnostics }));
         issues.push(...validateLines(['sink Store for readmodels', '  external Api', '    upsert', '  external Other']));

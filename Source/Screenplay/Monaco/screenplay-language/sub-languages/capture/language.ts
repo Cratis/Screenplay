@@ -12,7 +12,7 @@ export type Monaco = typeof import('monaco-editor');
 export const languageId = 'cdl';
 
 // `route`/`poll` are API source properties; `path` is the webhook inbound path; `topic`
-// is the message source subject. There is no `auth`/`bearer`/`url` — an API source
+// is the message source subject. There is no `auth`/`bearer` — `url`/`token`/`link` only name how `paging` finds the next page — an API source
 // references a named External Service (`api <ServiceName>`) for base URL and auth, and
 // a webhook source's authentication is configured on the source builder, not in CDL text.
 const KEYWORDS = [
@@ -32,6 +32,13 @@ const KEYWORDS = [
     'events',
     'route',
     'poll',
+    'response',
+    'paging',
+    'pages',
+    'url',
+    'token',
+    'link',
+    'as',
     'path',
     'topic',
     'from',

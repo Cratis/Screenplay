@@ -182,6 +182,9 @@ export class CompletionProvider implements languages.CompletionItemProvider {
                 { label: 'api', detail: 'api <ServiceName>', documentation: 'References a configured External Service by name for the base URL and authentication' },
                 { label: 'route', detail: 'route <path>', documentation: 'Optional path appended to the External Service base URL; if omitted, the base URL is used as-is' },
                 { label: 'poll', detail: 'poll <interval>', documentation: 'The polling interval, for example 5m' },
+                { label: 'response', detail: 'response <path>', documentation: 'Dot-separated path to the list, or to a single instance, in each response, for example data.items' },
+                { label: 'paging', detail: 'paging url <path> | token <path> as <parameter> | link', documentation: 'How the next page is found: the URL at a path, a token sent as a query parameter, or the rel="next" Link header' },
+                { label: 'pages', detail: 'pages <n>', documentation: 'The most pages a poll follows; it can only lower the Chronicle limit' },
             ],
             webhook: [
                 { label: 'path', detail: 'path <route>', documentation: 'The inbound path this webhook listens on' },

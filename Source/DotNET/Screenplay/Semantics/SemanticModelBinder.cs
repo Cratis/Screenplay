@@ -289,14 +289,19 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
                 operation.Role switch { ServiceOperationRole.Remove => SemanticServiceOperationRole.Remove, ServiceOperationRole.Read => SemanticServiceOperationRole.Read, _ => SemanticServiceOperationRole.Upsert },
                 operation.Method,
                 operation.Route,
-                operation.Headers.ToImmutableDictionary(header => header.Name, header => header.Value, StringComparer.OrdinalIgnoreCase),
+                operation.Headers.Where(header => header.Secret is null).ToImmutableDictionary(header => header.Name, header => header.Value, StringComparer.OrdinalIgnoreCase),
                 operation.SendsBody,
                 operation.KeyField,
                 operation.BodyField)
             {
+                SecretHeaders = operation.Headers.Where(header => header.Secret is not null).ToImmutableDictionary(header => header.Name, header => header.Secret!, StringComparer.OrdinalIgnoreCase),
+                BodySecrets = operation.BodySecrets.ToImmutableDictionary(secret => secret.Property, secret => secret.Secret, StringComparer.Ordinal),
                 Idempotency = (SemanticServiceOperationIdempotency)(int)operation.Idempotency,
                 IsIdempotent = operation.Role == ServiceOperationRole.Read || ServiceOperationIdempotencies.IsIdempotent(service.Protocol, operation)
-            })]))];
+            })])
+        {
+            ManagedIdentity = service.ManagedIdentity is { } identity ? new SemanticServiceManagedIdentity(identity.Scope, identity.ClientId) : null
+        })];
 
         internal ImmutableArray<SemanticSecretDeclaration> Secrets => [.. syntax.Secrets.Select(secret => new SemanticSecretDeclaration(secret.Name, secret.Description))];
 

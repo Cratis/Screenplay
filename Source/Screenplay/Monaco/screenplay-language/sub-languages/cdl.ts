@@ -10,7 +10,7 @@ import { SubLanguageDefinition } from '../sub-language-registry';
 export const cdl: SubLanguageDefinition = {
     tokens: [
         [
-            /\b(?:source|api|route|poll|path|topic|key|map|translate|split|append|tag|when|children|nested|identified|by|from|to|and|or|added|removed|is|event)\b/,
+            /\b(?:source|api|route|poll|response|paging|pages|url|token|link|path|topic|key|map|translate|split|append|tag|when|children|nested|identified|by|from|to|and|or|added|removed|is|event)\b/,
             'keyword',
         ],
     ],
@@ -61,6 +61,9 @@ export const cdl: SubLanguageDefinition = {
         api: 'CDL — as a source type, polls an HTTP API; as a source property (`api <ServiceName>`), references a named External Service for the base URL and authentication.',
         route: 'CDL — optional path appended to an API source\'s External Service base URL.',
         poll: 'CDL — the polling interval for an API source, e.g. 5m.',
+        response: 'CDL — on an API source, the dot-separated path to the list (or single instance) in each response, e.g. `response data.items`.',
+        paging: 'CDL — on an API source, how the next page is found: `paging url <path>`, `paging token <path> as <parameter>` or `paging link`.',
+        pages: 'CDL — on an API source, the most pages a poll follows, e.g. `pages 20`. Only lowers the Chronicle limit.',
         path: 'CDL — the inbound path a webhook source listens on.',
         topic: 'CDL — the topic a message source subscribes to.',
         key: 'CDL — declares which source property identifies an instance. On a `source events` capture, `key <property> is event source` promises each captured event is sourced by that key.',

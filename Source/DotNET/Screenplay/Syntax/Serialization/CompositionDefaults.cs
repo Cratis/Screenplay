@@ -41,6 +41,11 @@ static class CompositionDefaults
         [typeof(ReadsSyntax)] = new(StringComparer.Ordinal) { ["stream"] = Default.Null, ["allStreams"] = Default.Null },
         [typeof(GraphSyntax)] = new(StringComparer.Ordinal) { ["sink"] = Default.Null },
         [typeof(SinkSyntax)] = new(StringComparer.Ordinal) { ["external"] = Default.Null },
+
+        // A header, operation and service that name no stored secret or managed identity write no member, so syntax that predates them keeps its bytes.
+        [typeof(ServiceHeaderSyntax)] = new(StringComparer.Ordinal) { ["secret"] = Default.Null },
+        [typeof(ServiceOperationSyntax)] = new(StringComparer.Ordinal) { ["bodySecrets"] = Default.Empty },
+        [typeof(ServiceSyntax)] = new(StringComparer.Ordinal) { ["managedIdentity"] = Default.Null },
         [typeof(PersonaSyntax)] = new(StringComparer.Ordinal) { ["goals"] = Default.Empty, ["x"] = Default.Null, ["y"] = Default.Null, ["width"] = Default.Null, ["height"] = Default.Null },
         [typeof(SeedSyntax)] = new(StringComparer.Ordinal) { ["name"] = Default.Null, ["x"] = Default.Null, ["y"] = Default.Null },
         [typeof(EventSourceSyntax)] = new(StringComparer.Ordinal) { ["x"] = Default.Null, ["y"] = Default.Null },

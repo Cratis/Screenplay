@@ -21,6 +21,7 @@ namespace Cratis.Screenplay.Environments;
 /// <item><description><c>authentication.providers.&lt;Identity&gt;.clientId</c> and <c>.clientSecret</c> for every provider, where <c>Identity</c> is its alias when it has one and its name otherwise; <c>.tenantId</c> for <c>EntraId</c> and <c>.authority</c> for <c>OpenId</c>.</description></item>
 /// <item><description><c>onboarding.email.sender</c> and <c>onboarding.email.server.host</c>, <c>.port</c>, <c>.username</c> and <c>.password</c> when the model declares onboarding.</description></item>
 /// <item><description><c>secrets.&lt;Name&gt;</c> for every declared <c>secret</c>, once, however many systems map from it.</description></item>
+/// <item><description><c>storedSecrets.&lt;Name&gt;</c> for every stored secret an external service operation uses, once, as a secret. The name is the secret's name in Chronicle and may hold <c>{key}</c> for one secret per instance.</description></item>
 /// <item><description><c>systems.&lt;System&gt;.&lt;setting&gt;</c> for every setting an extension's contract declares and the model does not map, when the contracts are supplied.</description></item>
 /// <item><description><c>rehearsals.&lt;Rehearsal&gt;.systems.&lt;System&gt;.&lt;setting&gt;</c> for every declared rehearsal and every setting of a system the model maps or its contract declares, unless the model gives the setting a value in that rehearsal. These keys are optional and fall back to the production value.</description></item>
 /// </list>
@@ -37,6 +38,9 @@ public sealed record EnvironmentRequirements(ImmutableArray<EnvironmentKey> Keys
 
     /// <summary>The prefix of every named secret key.</summary>
     public const string SecretPrefix = "secrets.";
+
+    /// <summary>The prefix of every stored secret key.</summary>
+    public const string StoredSecretPrefix = "storedSecrets.";
 
     /// <summary>The prefix of every implicit system setting key.</summary>
     public const string SystemPrefix = "systems.";
@@ -85,6 +89,7 @@ public sealed record EnvironmentRequirements(ImmutableArray<EnvironmentKey> Keys
             keys.Add(new(SecretKey(secret.Name), EnvironmentKeySource.Secret, secret.Name, secret.Description ?? $"The secret '{secret.Name}'.", true, secret.Location));
         }
 
+        AddStoredSecrets(keys, application);
         AddSystemSettings(keys, application, contracts);
 
         return keys.Count == 0 ? None : new(keys.ToImmutable());
@@ -106,6 +111,13 @@ public sealed record EnvironmentRequirements(ImmutableArray<EnvironmentKey> Keys
     public static string SecretKey(string name) => $"{SecretPrefix}{name}";
 
     /// <summary>
+    /// Gets the key of a stored secret an external service operation uses.
+    /// </summary>
+    /// <param name="name">The name of the stored secret, which may hold <c>{key}</c>.</param>
+    /// <returns>The key to ask the environment for.</returns>
+    public static string StoredSecretKey(string name) => $"{StoredSecretPrefix}{name}";
+
+    /// <summary>
     /// Gets the key of one setting of a system.
     /// </summary>
     /// <param name="system">The name of the system.</param>
@@ -120,6 +132,25 @@ public sealed record EnvironmentRequirements(ImmutableArray<EnvironmentKey> Keys
     /// <param name="key">The production key, for example <c>systems.PartnerApi.baseUrl</c>.</param>
     /// <returns>The key to ask the environment for, for example <c>rehearsals.Staging.systems.PartnerApi.baseUrl</c>.</returns>
     public static string RehearsalKey(string rehearsal, string key) => $"{RehearsalPrefix}{rehearsal}.{key}";
+
+    static void AddStoredSecrets(ImmutableArray<EnvironmentKey>.Builder keys, ApplicationSyntax application)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var service in application.Services)
+        {
+            foreach (var operation in service.Operations)
+            {
+                var uses = operation.Headers.Where(header => header.Secret is not null).Select(header => (Name: header.Secret!, header.Location, Use: $"the {header.Name} header of operation {operation.Name}"))
+                    .Concat(operation.BodySecrets.Select(secret => (Name: secret.Secret, secret.Location, Use: $"the {secret.Property} body property of operation {operation.Name}")));
+                foreach (var (name, location, use) in uses)
+                {
+                    if (!seen.Add(name)) continue;
+                    var perInstance = name.Contains("{key}", StringComparison.Ordinal) ? " One secret is needed per instance: {key} stands for the key of the instance." : string.Empty;
+                    keys.Add(new(StoredSecretKey(name), EnvironmentKeySource.StoredSecret, service.Name, $"The stored secret '{name}', sent as {use} of the {service.Name} service.{perInstance}", true, location));
+                }
+            }
+        }
+    }
 
     static void AddSystemSettings(ImmutableArray<EnvironmentKey>.Builder keys, ApplicationSyntax application, IEnumerable<ExtensionConfigurationContract> contracts)
     {

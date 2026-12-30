@@ -511,10 +511,14 @@ SinkReplay     = "replay", ( "allowed" | "none" ), NL ;
    write operations allow (PLAY1291, PLAY1292). Only a "for readmodels" sink may
    have one (PLAY1284). *)
 ServiceDecl    = "service", Ident, ( "http" | "grpc" ), NL,
-                 [ INDENT, { "allow", "writes", NL | ServiceOperation }, DEDENT ] ;
+                 [ INDENT, { "allow", "writes", NL | ServiceManagedIdentity | ServiceOperation }, DEDENT ] ;
+(* Calls are authorized with the identity of the platform Chronicle runs on; no
+   secret is stored. At most one, with a non-empty scope (PLAY1277). *)
+ServiceManagedIdentity = "managed", "identity", "scope", StringLit, [ "client", StringLit ], NL ;
 ServiceOperation = "operation", Ident, ( "upsert" | "remove" | "read" ),
                  ( HttpVerb, "/" Route | GrpcMethod ), NL,
-                 [ INDENT, { HeaderLine | "body", "none", NL | ( "key" | "body" ), Ident, NL
+                 [ INDENT, { HeaderLine | SecretHeaderLine | "body", "none", NL
+                           | BodySecretLine | ( "key" | "body" ), Ident, NL
                            | OperationIdempotency }, DEDENT ] ;
 (* A write operation (upsert or remove) says whether repeating it leaves the same
    result. An HTTP operation defaults from its verb; a gRPC write operation must
@@ -523,6 +527,12 @@ OperationIdempotency = ( "idempotent" | "not", "idempotent" ), NL ;
 HttpVerb       = "GET" | "POST" | "PUT" | "PATCH" | "DELETE" ;
 GrpcMethod     = Ident, { ".", Ident }, "/", Ident ;
 HeaderLine     = "header", Ident, StringLit, NL ;
+(* A header value or a body property that comes from a secret stored with Chronicle.
+   The name holds letters, digits and "." "_" "-" "/" (PLAY1294) and "{key}" at most
+   once, for one secret per instance (PLAY1295). "{env:NAME}" in a header value or
+   a route is retired (PLAY1293). Body secrets are for HTTP and not with "body none". *)
+SecretHeaderLine = "header", Ident, "secret", StringLit, NL ;
+BodySecretLine = "body", Ident, "secret", StringLit, NL ;
 
 (* Authoring metadata for the domain canvases; never part of the executable model. *)
 StickyNoteDecl = "sticky", "note", "on", ( "personas" | "eventsources" | "givencontexts" | "seeddata" ), NL,
@@ -1804,6 +1814,10 @@ PDLBody        = (* Projection Declaration Language grammar - covers the project
 
 CaptureDecl    = "capture", Ident, NL,
                  INDENT, CDLBody, DEDENT ;
+
+(* "source api" over an HTTP service can state where the list is and how to reach
+   the next page: "response <path>", "paging url <path>" | "paging token <path>
+   as <parameter>" | "paging link" and "pages <n>" (PLAY1296 - PLAY1300). *)
 
 (* "source events" with one or more "from <Event>" lines reads the public events of
    another application in an explicitly inbound Translate slice (PLAY0619, PLAY0620);

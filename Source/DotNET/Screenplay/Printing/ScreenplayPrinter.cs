@@ -814,14 +814,20 @@ public sealed partial class ScreenplayPrinter :
         using (writer.Indent())
         {
             if (service.AllowsWrites) writer.Line("allow writes");
+            if (service.ManagedIdentity is { } identity)
+            {
+                writer.Line($"managed identity scope {StringLiteral.Quote(identity.Scope)}{(identity.ClientId is null ? string.Empty : $" client {StringLiteral.Quote(identity.ClientId)}")}", identity);
+            }
+
             foreach (var operation in service.Operations)
             {
                 var target = operation.Route is null ? operation.Method : $"{operation.Method} {operation.Route}";
                 writer.Line($"operation {operation.Name} {operation.Role.ToString().ToLowerInvariant()} {target}", operation);
                 using (writer.Indent())
                 {
-                    foreach (var header in operation.Headers) writer.Line($"header {header.Name} {StringLiteral.Quote(header.Value)}", header);
+                    foreach (var header in operation.Headers) writer.Line(header.Secret is null ? $"header {header.Name} {StringLiteral.Quote(header.Value)}" : $"header {header.Name} secret {StringLiteral.Quote(header.Secret)}", header);
                     if (!operation.SendsBody) writer.Line("body none");
+                    foreach (var bodySecret in operation.BodySecrets) writer.Line($"body {bodySecret.Property} secret {StringLiteral.Quote(bodySecret.Secret)}", bodySecret);
                     if (operation.KeyField is not null) writer.Line($"key {operation.KeyField}");
                     if (operation.BodyField is not null) writer.Line($"body {operation.BodyField}");
                     if (operation.Idempotency != ServiceOperationIdempotency.Unspecified) writer.Line(operation.Idempotency == ServiceOperationIdempotency.Idempotent ? "idempotent" : "not idempotent");

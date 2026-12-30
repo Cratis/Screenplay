@@ -111,6 +111,8 @@ const omittedWhenNull: Record<string, readonly string[]> = {
     ReadModelSyntax: ['sink'],
     GraphSyntax: ['sink'],
     SinkSyntax: ['external'],
+    ServiceHeaderSyntax: ['secret'],
+    ServiceSyntax: ['managedIdentity'],
     GraphFromSyntax: ['forEach'],
     GraphRemoveSyntax: ['forEach'],
     ChildrenSyntax: ['ordering'],
@@ -148,6 +150,7 @@ const omittedWhenNull: Record<string, readonly string[]> = {
 const omittedWhenEmpty: Record<string, readonly string[]> = {
     ScreenActionSyntax: ['inputs', 'presentation', 'available'],
     ScreenDataSyntax: ['available'],
+    ServiceOperationSyntax: ['bodySecrets'],
     ModuleSyntax: ['dependsOn'],
     FeatureSyntax: ['dependsOn'],
     SpecificationSyntax: ['parameters', 'cases', 'givenGraphs', 'thenGraphs', 'givenAbilityAnswers'],

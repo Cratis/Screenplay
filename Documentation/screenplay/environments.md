@@ -55,6 +55,24 @@ Any [`onboarding`](onboarding.md) block adds these mail settings to the requirem
 | `onboarding.email.server.username` | no |
 | `onboarding.email.server.password` | **yes** |
 
+### Stored secrets
+
+An [external service](sinks.md#stored-secrets) operation can take a header or body value from a secret stored with Chronicle. Each distinct secret name an operation uses adds one key, once however many operations use it:
+
+| Key | Secret | For |
+|---|---|---|
+| `storedSecrets.<name>` | **yes** | every stored secret a service operation names |
+
+```screenplay
+service LedgerApi http
+  allow writes
+  operation PutInvoice upsert POST /invoices/{key}
+    header X-Api-Key secret "ledger-api-key"
+    body signature secret "ledger-{key}-signature"
+```
+
+This declaration needs `storedSecrets.ledger-api-key` and `storedSecrets.ledger-{key}-signature`. A name with `{key}` stands for one secret per instance: the operator provisions a secret for each key the application writes. The key lists the secret's name in Chronicle; the value is registered by the client and Chronicle never returns it, and the environment requirements carry only the name. `EnvironmentKey.Source` is `StoredSecret` and `Owner` is the service. Managed identity needs no key.
+
 ## Listing the keys a model needs
 
 A host can read the requirements from a successful compilation and check for missing values before sign-in or email delivery. That check must be implemented by the host; a successful compilation does not mean the environment is configured.
@@ -83,7 +101,7 @@ if (compiled.Success)
 }
 ```
 
-`EnvironmentRequirements` (namespace `Cratis.Screenplay.Environments`, package `Cratis.Screenplay`) holds `Keys` in declaration order and `Secrets`, the keys that must be supplied as secrets. Each `EnvironmentKey` has `Key`, `Source` (`AuthenticationProvider`, `Onboarding`, `Secret`, `SystemSetting` or `RehearsalSetting`), `Owner`, `Description`, `IsSecret`, `Location`, `IsOptional` and `FallsBackTo`. Only a rehearsal key is optional; every other key is required and falls back to nothing. The requirements are not part of the executable semantic model and do not change its bytes.
+`EnvironmentRequirements` (namespace `Cratis.Screenplay.Environments`, package `Cratis.Screenplay`) holds `Keys` in declaration order and `Secrets`, the keys that must be supplied as secrets. Each `EnvironmentKey` has `Key`, `Source` (`AuthenticationProvider`, `Onboarding`, `Secret`, `StoredSecret`, `SystemSetting` or `RehearsalSetting`), `Owner`, `Description`, `IsSecret`, `Location`, `IsOptional` and `FallsBackTo`. Only a rehearsal key is optional; every other key is required and falls back to nothing. The requirements are not part of the executable semantic model and do not change its bytes.
 
 ## System settings and named secrets
 

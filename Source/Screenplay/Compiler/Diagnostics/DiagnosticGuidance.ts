@@ -255,6 +255,14 @@ export const diagnosticGuidance: Readonly<Record<string, DiagnosticGuidance>> = 
     PLAY1290: {"hint": "Add 'idempotent' under the operation when the service honors the idempotency key every write carries or the write is naturally repeatable, otherwise add 'not idempotent'."},
     PLAY1291: {"hint": "Mark the operation 'idempotent' if the service honors the idempotency key, or say 'replay none' on the sink. A sink can only narrow what its operations allow."},
     PLAY1292: {"hint": "State 'replay none' to accept that the observer is not replayable, or mark the operation 'idempotent' when the service honors the idempotency key."},
+    PLAY1293: {"hint": "Use a fixed value in the model, or a stored secret: 'header <Name> secret \"<name>\"' or 'body <property> secret \"<name>\"'. A secret that differs per instance can hold '{key}' in its name."},
+    PLAY1294: {"hint": "Name the stored secret with letters, digits and '.', '_', '-' or '/', for example 'customers-api-key' or 'customer-{key}-token'. The secret value is registered with Chronicle, never written in the model."},
+    PLAY1295: {"hint": "Use '{key}' once, spelled exactly like that, to name a per-instance secret such as 'customer-{key}-token'; remove other braces."},
+    PLAY1296: {"hint": "Write 'response <path>' once with a dot-separated path to the list in each response, for example 'response data.items'."},
+    PLAY1297: {"hint": "Write one of 'paging url <path>', 'paging token <path> as <parameter>' or 'paging link'. A token needs the query parameter it is sent as."},
+    PLAY1298: {"hint": "Write 'pages <n>' once with a whole number of one or more, the most pages a poll follows."},
+    PLAY1299: {"hint": "Keep these settings on 'source api' over an HTTP service; a gRPC method returns its messages as they are."},
+    PLAY1300: {"hint": "Add 'paging url <path>', 'paging token <path> as <parameter>' or 'paging link', or remove 'pages'."},
 };
 
 export const indentedRequirementMessage: DiagnosticGuidance = { example: 'require quantity > 0\n  message "Quantity must be positive"' };
