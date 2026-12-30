@@ -51,11 +51,16 @@ sink Reporting for readmodels
 // whether repeating it leaves the same result: this POST is 'idempotent' because the
 // service honors the idempotency key every write carries. An HTTP operation that says
 // nothing follows its verb (DELETE is idempotent; POST and PATCH are not), and a gRPC
-// write operation must say.
+// write operation must say. A header or body value that is a credential never appears in
+// the model: it comes from a secret stored with Chronicle, named here. '{key}' in the name
+// makes one secret per overdue invoice. The compiler lists both names among the environment
+// keys the model needs so an operator can provision them.
 service LedgerApi http
   allow writes
   operation PutOverdueInvoice upsert POST /overdue-invoices/{key}
     header X-Source "invoicing"
+    header X-Api-Key secret "ledger-api-key"
+    body signature secret "ledger-{key}-signature"
     idempotent
   operation DeleteOverdueInvoice remove DELETE /overdue-invoices/{key}
   operation GetOverdueInvoice read GET /overdue-invoices/{key}
@@ -72,6 +77,11 @@ sink Ledger for readmodels
     remove DeleteOverdueInvoice
     read GetOverdueInvoice
     replay allowed
+
+// A service can be authorized with the identity of the platform that runs Chronicle, so
+// no secret is stored for it. The legacy invoicing system is polled by a capture below.
+service LegacyInvoicingApi http
+  managed identity scope "api://legacy-invoicing/.default" client "6f1b7a52-3c19-4c8e-9d3a-0b6f2d1e8a47"
 
 // Facts other bounded contexts own. An import names a contract this application
 // consumes; it never resolves against another file of the same application.
@@ -4959,6 +4969,9 @@ module Invoicing
           api LegacyInvoicingApi
           route /invoices
           poll 5m
+          response data.items
+          paging token meta.cursor as after
+          pages 20
         key id
         map
           status = status translate

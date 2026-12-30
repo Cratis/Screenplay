@@ -24024,6 +24024,21 @@
                         "kind": "CaptureSourceSettingSyntax",
                         "name": "poll",
                         "value": "5m"
+                      },
+                      {
+                        "kind": "CaptureSourceSettingSyntax",
+                        "name": "response",
+                        "value": "data.items"
+                      },
+                      {
+                        "kind": "CaptureSourceSettingSyntax",
+                        "name": "paging",
+                        "value": "token meta.cursor as after"
+                      },
+                      {
+                        "kind": "CaptureSourceSettingSyntax",
+                        "name": "pages",
+                        "value": "20"
                       }
                     ],
                     "syntaxKind": "api"
@@ -26200,11 +26215,24 @@
         {
           "kind": "ServiceOperationSyntax",
           "bodyField": null,
+          "bodySecrets": [
+            {
+              "kind": "ServiceBodySecretSyntax",
+              "property": "signature",
+              "secret": "ledger-{key}-signature"
+            }
+          ],
           "headers": [
             {
               "kind": "ServiceHeaderSyntax",
               "name": "X-Source",
               "value": "invoicing"
+            },
+            {
+              "kind": "ServiceHeaderSyntax",
+              "name": "X-Api-Key",
+              "secret": "ledger-api-key",
+              "value": ""
             }
           ],
           "idempotency": "Idempotent",
@@ -26238,6 +26266,18 @@
           "sendsBody": false
         }
       ],
+      "protocol": "Http"
+    },
+    {
+      "kind": "ServiceSyntax",
+      "allowsWrites": false,
+      "managedIdentity": {
+        "kind": "ServiceManagedIdentitySyntax",
+        "clientId": "6f1b7a52-3c19-4c8e-9d3a-0b6f2d1e8a47",
+        "scope": "api://legacy-invoicing/.default"
+      },
+      "name": "LegacyInvoicingApi",
+      "operations": [],
       "protocol": "Http"
     }
   ],
