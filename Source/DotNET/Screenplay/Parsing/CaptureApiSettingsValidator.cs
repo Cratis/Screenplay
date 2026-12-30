@@ -17,11 +17,12 @@ internal static partial class CaptureApiSettingsValidator
     const string ResponseSetting = "response";
     const string PagingSetting = "paging";
     const string PagesSetting = "pages";
+    static readonly string[] _settings = [ResponseSetting, PagingSetting, PagesSetting];
 
     internal static void Validate(CaptureSyntax capture, IReadOnlyDictionary<string, ServiceSyntax> services, ParserContext context)
     {
         if (capture.Source is not { } source) return;
-        var settings = source.Settings.Where(setting => setting.Name is ResponseSetting or PagingSetting or PagesSetting).ToList();
+        var settings = source.Settings.Where(setting => _settings.Contains(setting.Name, StringComparer.Ordinal)).ToList();
         if (settings.Count == 0) return;
 
         if (source.Kind != "api")
@@ -74,10 +75,8 @@ internal static partial class CaptureApiSettingsValidator
 
     static void ValidatePaging(CaptureSourceSettingSyntax setting, ParserContext context)
     {
-        var value = setting.Value;
-        if (value == "link") return;
-        var words = value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        switch (words)
+        if (setting.Value == "link") return;
+        switch (setting.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {
             case ["url", var path] when PathRegex().IsMatch(path):
                 return;
@@ -87,7 +86,7 @@ internal static partial class CaptureApiSettingsValidator
                 context.Error(DiagnosticCodes.InvalidCapturePaging, $"'paging token {path}' needs the query parameter the token is sent as - write 'paging token {path} as <parameter>'", setting.Location);
                 return;
             default:
-                context.Error(DiagnosticCodes.InvalidCapturePaging, $"Invalid 'paging {value}' - expected 'paging url <path>', 'paging token <path> as <parameter>' or 'paging link'", setting.Location);
+                context.Error(DiagnosticCodes.InvalidCapturePaging, $"Invalid 'paging {setting.Value}' - expected 'paging url <path>', 'paging token <path> as <parameter>' or 'paging link'", setting.Location);
                 return;
         }
     }
