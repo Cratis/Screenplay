@@ -5365,4 +5365,36 @@ public static class DiagnosticCodes
     /// <summary>A sink does not state <c>replay</c> and uses a write operation that is not idempotent, so its observer is not replayable.</summary>
     [DiagnosticHint("State 'replay none' to accept that the observer is not replayable, or mark the operation 'idempotent' when the service honors the idempotency key.")]
     public const string NonIdempotentWriteReplayUnstated = "PLAY1292";
+
+    /// <summary>A request value of an external service operation reads the Chronicle server's environment with <c>{env:NAME}</c>. That form is retired: Chronicle no longer reads application values from its own environment.</summary>
+    [DiagnosticHint("Use a fixed value in the model, or a stored secret: 'header <Name> secret \"<name>\"' or 'body <property> secret \"<name>\"'. A secret that differs per instance can hold '{key}' in its name.")]
+    public const string RetiredExternalServiceEnvironmentValue = "PLAY1293";
+
+    /// <summary>The name of a stored secret an operation uses is empty or has characters a secret name cannot hold.</summary>
+    [DiagnosticHint("Name the stored secret with letters, digits and '.', '_', '-' or '/', for example 'customers-api-key' or 'customer-{key}-token'. The secret value is registered with Chronicle, never written in the model.")]
+    public const string InvalidStoredSecretName = "PLAY1294";
+
+    /// <summary>The name of a stored secret misuses the <c>{key}</c> placeholder: another placeholder, an unbalanced brace or more than one <c>{key}</c>.</summary>
+    [DiagnosticHint("Use '{key}' once, spelled exactly like that, to name a per-instance secret such as 'customer-{key}-token'; remove other braces.")]
+    public const string InvalidStoredSecretKeyPlaceholder = "PLAY1295";
+
+    /// <summary>The <c>response</c> setting of an API capture source is not a dot-separated path or is stated more than once.</summary>
+    [DiagnosticHint("Write 'response <path>' once with a dot-separated path to the list in each response, for example 'response data.items'.")]
+    public const string InvalidCaptureApiResponse = "PLAY1296";
+
+    /// <summary>The <c>paging</c> setting of an API capture source is not <c>url &lt;path&gt;</c>, <c>token &lt;path&gt; as &lt;parameter&gt;</c> or <c>link</c>, or is stated more than once.</summary>
+    [DiagnosticHint("Write one of 'paging url <path>', 'paging token <path> as <parameter>' or 'paging link'. A token needs the query parameter it is sent as.")]
+    public const string InvalidCapturePaging = "PLAY1297";
+
+    /// <summary>The <c>pages</c> setting of an API capture source is not a positive whole number or is stated more than once.</summary>
+    [DiagnosticHint("Write 'pages <n>' once with a whole number of one or more, the most pages a poll follows.")]
+    public const string InvalidCapturePages = "PLAY1298";
+
+    /// <summary>A <c>response</c>, <c>paging</c> or <c>pages</c> setting is used on a capture source that is not an HTTP API: another kind of source, or an API that names a gRPC service.</summary>
+    [DiagnosticHint("Keep these settings on 'source api' over an HTTP service; a gRPC method returns its messages as they are.")]
+    public const string CaptureApiSettingNotForSource = "PLAY1299";
+
+    /// <summary>An API capture source limits <c>pages</c> but states no <c>paging</c>, so there is no next page to limit.</summary>
+    [DiagnosticHint("Add 'paging url <path>', 'paging token <path> as <parameter>' or 'paging link', or remove 'pages'.")]
+    public const string CapturePagesWithoutPaging = "PLAY1300";
 }

@@ -17,6 +17,12 @@ public enum EnvironmentKeySource
     /// <summary>A <c>secret</c> declaration, which a deployment binds to its store.</summary>
     Secret,
 
+    /// <summary>
+    /// A stored secret an operation of an external <c>service</c> uses, registered with Chronicle under
+    /// <c>storedSecrets.&lt;name&gt;</c>; the name may hold <c>{key}</c> for one secret per instance.
+    /// </summary>
+    StoredSecret,
+
     /// <summary>A setting of a <c>system</c> the model does not map, read from configuration under <c>systems.&lt;System&gt;.&lt;setting&gt;</c>.</summary>
     SystemSetting,
 

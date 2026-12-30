@@ -44,11 +44,20 @@ internal static partial class ServiceParser
         var protocol = match.Groups[2].Value == "grpc" ? ServiceProtocol.Grpc : ServiceProtocol.Http;
         var allowsWrites = false;
         var operations = new List<ServiceOperationSyntax>();
+        ServiceManagedIdentitySyntax? managedIdentity = null;
         while (context.TryPeekChild(header.Indent, out var line))
         {
             context.Reader.TakeSignificant();
             switch (LineText.FirstWord(line.Content))
             {
+                case "managed":
+                    var identity = ManagedIdentityRegex().Match(line.Content);
+                    if (!identity.Success) context.Error(DiagnosticCodes.InvalidExternalService, $"Invalid line '{line.Content}' in service '{name}' - expected 'managed identity scope \"<scope>\" [client \"<id>\"]'", line.Location);
+                    else if (managedIdentity is not null) context.Error(DiagnosticCodes.InvalidExternalService, $"Service '{name}' declares 'managed identity' more than once", line.Location);
+                    else managedIdentity = new(StringLiteral.Unescape(identity.Groups[1].Value), identity.Groups[2].Success ? StringLiteral.Unescape(identity.Groups[2].Value) : null, line.Location);
+
+                    context.SkipBlock(line.Indent);
+                    break;
                 case "allow":
                     if (line.Content == "allow writes")
                     {
@@ -66,13 +75,13 @@ internal static partial class ServiceParser
                     if (ParseOperation(context, line, name, protocol) is { } operation) operations.Add(operation);
                     break;
                 default:
-                    context.Error(DiagnosticCodes.InvalidExternalService, $"Unexpected '{line.Content}' in service '{name}' - expected 'allow writes' or 'operation'", line.Location);
+                    context.Error(DiagnosticCodes.InvalidExternalService, $"Unexpected '{line.Content}' in service '{name}' - expected 'allow writes', 'managed identity' or 'operation'", line.Location);
                     context.SkipBlock(line.Indent);
                     break;
             }
         }
 
-        return new(name, protocol, allowsWrites, operations, header.Location);
+        return new(name, protocol, allowsWrites, operations, header.Location) { ManagedIdentity = managedIdentity };
     }
 
     /// <summary>
@@ -218,6 +227,7 @@ internal static partial class ServiceParser
         }
 
         var headers = new List<ServiceHeaderSyntax>();
+        var bodySecrets = new List<ServiceBodySecretSyntax>();
         var sendsBody = true;
         string? keyField = null;
         string? bodyField = null;
@@ -232,12 +242,16 @@ internal static partial class ServiceParser
             {
                 case "header" when protocol == ServiceProtocol.Http:
                     var header = HeaderRegex().Match(child.Content);
+                    var secretHeader = SecretHeaderRegex().Match(child.Content);
                     if (header.Success) headers.Add(new(header.Groups[1].Value, StringLiteral.Unescape(header.Groups[2].Value), child.Location));
-                    else context.Error(DiagnosticCodes.InvalidExternalService, $"Invalid header '{child.Content}' - expected 'header <Name> \"<value>\"'", child.Location);
+                    else if (secretHeader.Success) headers.Add(new(secretHeader.Groups[1].Value, string.Empty, child.Location) { Secret = StringLiteral.Unescape(secretHeader.Groups[2].Value) });
+                    else context.Error(DiagnosticCodes.InvalidExternalService, $"Invalid header '{child.Content}' - expected 'header <Name> \"<value>\"' or 'header <Name> secret \"<name>\"'", child.Location);
                     break;
                 case "body" when protocol == ServiceProtocol.Http:
-                    if (child.Content == "body none" && seen.Add(keyword)) sendsBody = false;
-                    else context.Error(DiagnosticCodes.InvalidExternalService, $"Invalid line '{child.Content}' - an HTTP operation sends the read model unless it says 'body none'", child.Location);
+                    var bodySecret = BodySecretRegex().Match(child.Content);
+                    if (bodySecret.Success) bodySecrets.Add(new(bodySecret.Groups[1].Value, StringLiteral.Unescape(bodySecret.Groups[2].Value), child.Location));
+                    else if (child.Content == "body none" && seen.Add(keyword)) sendsBody = false;
+                    else context.Error(DiagnosticCodes.InvalidExternalService, $"Invalid line '{child.Content}' - an HTTP operation sends the read model unless it says 'body none'; 'body <property> secret \"<name>\"' adds a property from a stored secret", child.Location);
                     break;
                 case "key" when protocol == ServiceProtocol.Grpc:
                 case "body" when protocol == ServiceProtocol.Grpc:
@@ -258,7 +272,7 @@ internal static partial class ServiceParser
             }
         }
 
-        return new(name, role, method, route, line.Location) { Headers = headers, SendsBody = sendsBody, KeyField = keyField, BodyField = bodyField, Idempotency = idempotency };
+        return new(name, role, method, route, line.Location) { Headers = headers, SendsBody = sendsBody, KeyField = keyField, BodyField = bodyField, Idempotency = idempotency, BodySecrets = bodySecrets };
     }
 
     [GeneratedRegex(@"^service\s+([A-Za-z_]\w*)\s+(http|grpc)$", RegexOptions.NonBacktracking)]
@@ -275,6 +289,15 @@ internal static partial class ServiceParser
 
     [GeneratedRegex(@"^header\s+([A-Za-z][\w-]*)\s+""(" + StringLiteral.BodyPattern + @")""$", RegexOptions.NonBacktracking)]
     private static partial Regex HeaderRegex();
+
+    [GeneratedRegex(@"^header\s+([A-Za-z][\w-]*)\s+secret\s+""(" + StringLiteral.BodyPattern + @")""$", RegexOptions.NonBacktracking)]
+    private static partial Regex SecretHeaderRegex();
+
+    [GeneratedRegex(@"^body\s+([A-Za-z_]\w*)\s+secret\s+""(" + StringLiteral.BodyPattern + @")""$", RegexOptions.NonBacktracking)]
+    private static partial Regex BodySecretRegex();
+
+    [GeneratedRegex(@"^managed\s+identity\s+scope\s+""(" + StringLiteral.BodyPattern + @")""(?:\s+client\s+""(" + StringLiteral.BodyPattern + @")"")?$", RegexOptions.NonBacktracking)]
+    private static partial Regex ManagedIdentityRegex();
 
     [GeneratedRegex(@"^(key|body)\s+([A-Za-z_]\w*)$", RegexOptions.NonBacktracking)]
     private static partial Regex FieldRegex();

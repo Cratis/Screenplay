@@ -15,11 +15,28 @@ export type ServiceOperationIdempotency = 'Unspecified' | 'Idempotent' | 'NotIde
 // What replaying an observer that writes to an external service does.
 export type SinkReplay = 'Allowed' | 'None';
 
-// 'header <Name> "<value>"' under an HTTP operation.
+// 'header <Name> "<value>"' or 'header <Name> secret "<name>"' under an HTTP operation. The value is empty when it
+// comes from a stored secret, whose name may hold '{key}' for one secret per instance.
 export interface ServiceHeaderSyntax extends SyntaxNode {
     readonly kind: 'ServiceHeaderSyntax';
     readonly name: string;
     readonly value: string;
+    readonly secret?: string | null;
+}
+
+// 'body <property> secret "<name>"' under an HTTP operation: a body property whose value comes from a stored secret.
+export interface ServiceBodySecretSyntax extends SyntaxNode {
+    readonly kind: 'ServiceBodySecretSyntax';
+    readonly property: string;
+    readonly secret: string;
+}
+
+// 'managed identity scope "<scope>" [client "<id>"]' under a service: calls are authorized with the identity of the
+// platform that runs Chronicle, so no secret is stored.
+export interface ServiceManagedIdentitySyntax extends SyntaxNode {
+    readonly kind: 'ServiceManagedIdentitySyntax';
+    readonly scope: string;
+    readonly clientId: string | null;
 }
 
 // 'operation <Name> upsert|remove|read <target>' under a service. HTTP operations carry a verb and a route, gRPC
@@ -31,6 +48,7 @@ export interface ServiceOperationSyntax extends SyntaxNode {
     readonly method: string;
     readonly route: string | null;
     readonly headers: readonly ServiceHeaderSyntax[];
+    readonly bodySecrets?: readonly ServiceBodySecretSyntax[];
     readonly sendsBody: boolean;
     readonly keyField: string | null;
     readonly bodyField: string | null;
@@ -45,6 +63,7 @@ export interface ServiceSyntax extends SyntaxNode {
     readonly protocol: ServiceProtocol;
     readonly allowsWrites: boolean;
     readonly operations: readonly ServiceOperationSyntax[];
+    readonly managedIdentity?: ServiceManagedIdentitySyntax | null;
 }
 
 // The 'external <Service>' block of a sink: the service that stores the sink's read models and the operations it uses.

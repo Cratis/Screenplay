@@ -4,8 +4,9 @@
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import { SourceLocation } from '../Diagnostics/SourceLocation';
 import { ApplicationSyntax, FeatureSyntax } from '../Syntax/Structure';
-import { ExternalSinkSyntax, ServiceHeaderSyntax, ServiceOperationIdempotency, ServiceOperationRole, ServiceOperationSyntax, ServiceProtocol, ServiceSyntax, SinkReplay } from '../Syntax/Services';
+import { ExternalSinkSyntax, ServiceBodySecretSyntax, ServiceHeaderSyntax, ServiceManagedIdentitySyntax, ServiceOperationIdempotency, ServiceOperationRole, ServiceOperationSyntax, ServiceProtocol, ServiceSyntax, SinkReplay } from '../Syntax/Services';
 import { PropertySyntax } from '../Syntax/Declarations';
+import { CaptureSyntax } from '../Syntax/Captures';
 import { stringBodyPattern, unescapeString } from '../Text/StringLiteral';
 import { pattern } from '../Text/patterns';
 import { firstWord } from './LineText';
@@ -20,6 +21,11 @@ const operationLine = pattern('^operation\\s+([A-Za-z_]\\w*)\\s+(upsert|remove|r
 const httpTarget = pattern('^(GET|POST|PUT|PATCH|DELETE)\\s+(/\\S*)$');
 const grpcTarget = pattern('^[A-Za-z_]\\w*(?:\\.[A-Za-z_]\\w*)*/[A-Za-z_]\\w*$');
 const headerLine = pattern(`^header\\s+([A-Za-z][\\w-]*)\\s+"(${stringBodyPattern})"$`);
+const secretHeaderLine = pattern(`^header\\s+([A-Za-z][\\w-]*)\\s+secret\\s+"(${stringBodyPattern})"$`);
+const bodySecretLine = pattern(`^body\\s+([A-Za-z_]\\w*)\\s+secret\\s+"(${stringBodyPattern})"$`);
+const managedIdentityLine = pattern(`^managed\\s+identity\\s+scope\\s+"(${stringBodyPattern})"(?:\\s+client\\s+"(${stringBodyPattern})")?$`);
+const environmentValue = pattern('\\{env:[^}]*\\}');
+const storedSecretName = pattern('^[A-Za-z0-9][A-Za-z0-9._/-]*$');
 const fieldLine = pattern('^(key|body)\\s+([A-Za-z_]\\w*)$');
 const externalLine = pattern('^external\\s+([A-Za-z_]\\w*)$');
 const operationReference = pattern('^(upsert|remove|read)\\s+([A-Za-z_]\\w*)$');
@@ -39,10 +45,17 @@ export function parseServiceDeclaration(context: ParserContext, header: SourceLi
     const protocol: ServiceProtocol = match[2] === 'grpc' ? 'Grpc' : 'Http';
     let allowsWrites = false;
     const operations: ServiceOperationSyntax[] = [];
+    let managedIdentity: ServiceManagedIdentitySyntax | null = null;
     for (let line = context.peekChild(header.indent); line !== undefined; line = context.peekChild(header.indent)) {
         context.reader.takeSignificant();
         const keyword = firstWord(line.content);
-        if (keyword === 'allow') {
+        if (keyword === 'managed') {
+            const identity = managedIdentityLine.exec(line.content);
+            if (identity === null) context.error(DiagnosticCodes.InvalidExternalService, `Invalid line '${line.content}' in service '${name}' - expected 'managed identity scope "<scope>" [client "<id>"]'`, locationOf(line));
+            else if (managedIdentity !== null) context.error(DiagnosticCodes.InvalidExternalService, `Service '${name}' declares 'managed identity' more than once`, locationOf(line));
+            else managedIdentity = { kind: 'ServiceManagedIdentitySyntax', scope: unescapeString(identity[1]), clientId: identity[2] === undefined ? null : unescapeString(identity[2]), location: locationOf(line) };
+            context.skipBlock(line.indent);
+        } else if (keyword === 'allow') {
             if (line.content === 'allow writes') {
                 if (allowsWrites) context.warning(DiagnosticCodes.InvalidExternalService, `Service '${name}' repeats 'allow writes'; keep one line.`, locationOf(line));
                 allowsWrites = true;
@@ -52,11 +65,11 @@ export function parseServiceDeclaration(context: ParserContext, header: SourceLi
             const operation = parseOperation(context, line, name, protocol);
             if (operation !== undefined) operations.push(operation);
         } else {
-            context.error(DiagnosticCodes.InvalidExternalService, `Unexpected '${line.content}' in service '${name}' - expected 'allow writes' or 'operation'`, locationOf(line));
+            context.error(DiagnosticCodes.InvalidExternalService, `Unexpected '${line.content}' in service '${name}' - expected 'allow writes', 'managed identity' or 'operation'`, locationOf(line));
             context.skipBlock(line.indent);
         }
     }
-    return { kind: 'ServiceSyntax', name, protocol, allowsWrites, operations, location: locationOf(header) };
+    return { kind: 'ServiceSyntax', name, protocol, allowsWrites, operations, managedIdentity, location: locationOf(header) };
 }
 
 function parseOperation(context: ParserContext, line: SourceLine, service: string, protocol: ServiceProtocol): ServiceOperationSyntax | undefined {
@@ -88,6 +101,7 @@ function parseOperation(context: ParserContext, line: SourceLine, service: strin
         method = target;
     }
     const headers: ServiceHeaderSyntax[] = [];
+    const bodySecrets: ServiceBodySecretSyntax[] = [];
     let sendsBody = true;
     let keyField: string | null = null;
     let bodyField: string | null = null;
@@ -100,13 +114,17 @@ function parseOperation(context: ParserContext, line: SourceLine, service: strin
         const keyword = firstWord(child.content);
         if (keyword === 'header' && protocol === 'Http') {
             const header = headerLine.exec(child.content);
-            if (header !== null) headers.push({ kind: 'ServiceHeaderSyntax', name: header[1], value: unescapeString(header[2]), location: locationOf(child) });
-            else context.error(DiagnosticCodes.InvalidExternalService, `Invalid header '${child.content}' - expected 'header <Name> "<value>"'`, locationOf(child));
+            const secretHeader = secretHeaderLine.exec(child.content);
+            if (header !== null) headers.push({ kind: 'ServiceHeaderSyntax', name: header[1], value: unescapeString(header[2]), secret: null, location: locationOf(child) });
+            else if (secretHeader !== null) headers.push({ kind: 'ServiceHeaderSyntax', name: secretHeader[1], value: '', secret: unescapeString(secretHeader[2]), location: locationOf(child) });
+            else context.error(DiagnosticCodes.InvalidExternalService, `Invalid header '${child.content}' - expected 'header <Name> "<value>"' or 'header <Name> secret "<name>"'`, locationOf(child));
         } else if (keyword === 'body' && protocol === 'Http') {
-            if (child.content === 'body none' && !seen.has(keyword)) {
+            const bodySecret = bodySecretLine.exec(child.content);
+            if (bodySecret !== null) bodySecrets.push({ kind: 'ServiceBodySecretSyntax', property: bodySecret[1], secret: unescapeString(bodySecret[2]), location: locationOf(child) });
+            else if (child.content === 'body none' && !seen.has(keyword)) {
                 seen.add(keyword);
                 sendsBody = false;
-            } else context.error(DiagnosticCodes.InvalidExternalService, `Invalid line '${child.content}' - an HTTP operation sends the read model unless it says 'body none'`, locationOf(child));
+            } else context.error(DiagnosticCodes.InvalidExternalService, `Invalid line '${child.content}' - an HTTP operation sends the read model unless it says 'body none'; 'body <property> secret "<name>"' adds a property from a stored secret`, locationOf(child));
         } else if ((keyword === 'key' || keyword === 'body') && protocol === 'Grpc') {
             const field = fieldLine.exec(child.content);
             if (field === null || seen.has(keyword)) context.error(DiagnosticCodes.InvalidExternalService, `Invalid line '${child.content}' - expected one '${keyword} <field>'`, locationOf(child));
@@ -126,7 +144,7 @@ function parseOperation(context: ParserContext, line: SourceLine, service: strin
             context.error(DiagnosticCodes.InvalidExternalService, `Unexpected '${child.content}' in operation '${name}' of ${protocol === 'Http' ? 'an HTTP' : 'a gRPC'} service`, locationOf(child));
         }
     }
-    return { kind: 'ServiceOperationSyntax', name, role, method, route, headers, sendsBody, keyField, bodyField, idempotency, location: locationOf(line) };
+    return { kind: 'ServiceOperationSyntax', name, role, method, route, headers, sendsBody, keyField, bodyField, idempotency, bodySecrets, location: locationOf(line) };
 }
 
 // The 'external <Service>' block under a sink declaration; undefined when the sink has none.
@@ -186,9 +204,104 @@ function parseExternalBlock(context: ParserContext, header: SourceLine, service:
 
 const roleWord = (role: ServiceOperationRole): string => role.toLowerCase();
 
+function validateManagedIdentity(service: ServiceSyntax, context: ParserContext): void {
+    const identity = service.managedIdentity;
+    if (identity === undefined || identity === null) return;
+    if (identity.scope.trim() === '') context.error(DiagnosticCodes.InvalidExternalService, `Service '${service.name}' declares 'managed identity' with an empty scope; name the scope a token is requested for`, identity.location);
+    if (identity.clientId !== null && identity.clientId.trim() === '') context.error(DiagnosticCodes.InvalidExternalService, `Service '${service.name}' declares 'managed identity' with an empty client id; leave 'client' out for the system-assigned identity`, identity.location);
+}
+
+function retiredEnvironmentValue(where: string, operation: ServiceOperationSyntax, service: ServiceSyntax, location: SourceLocation, context: ParserContext): void {
+    context.error(DiagnosticCodes.RetiredExternalServiceEnvironmentValue, `The ${where} of operation '${operation.name}' of service '${service.name}' reads the server environment with '{env:NAME}', which is retired; use a fixed value or a stored secret ('header <Name> secret "<name>"')`, location);
+}
+
+function checkSecretName(name: string, where: string, operation: ServiceOperationSyntax, service: ServiceSyntax, location: SourceLocation, context: ParserContext): void {
+    const subject = `of the ${where} of operation '${operation.name}' of service '${service.name}'`;
+    if (name.trim() === '') {
+        context.error(DiagnosticCodes.InvalidStoredSecretName, `The ${where} of operation '${operation.name}' of service '${service.name}' names an empty stored secret`, location);
+        return;
+    }
+    if (environmentValue.test(name)) {
+        retiredEnvironmentValue(where, operation, service, location, context);
+        return;
+    }
+    const count = name.split('{key}').length - 1;
+    const rest = name.split('{key}').join('');
+    if (count > 1 || rest.includes('{') || rest.includes('}')) {
+        context.error(DiagnosticCodes.InvalidStoredSecretKeyPlaceholder, `Stored secret name '${name}' ${subject} misuses a placeholder; '{key}' is the only one and may appear once`, location);
+        return;
+    }
+    if (!storedSecretName.test(name.split('{key}').join('k'))) context.error(DiagnosticCodes.InvalidStoredSecretName, `Stored secret name '${name}' ${subject} may hold only letters, digits and '.', '_', '-' or '/'`, location);
+}
+
+function validateSecrets(service: ServiceSyntax, operation: ServiceOperationSyntax, context: ParserContext): void {
+    for (const header of operation.headers) {
+        if (header.secret !== undefined && header.secret !== null) checkSecretName(header.secret, `header '${header.name}'`, operation, service, header.location, context);
+        else if (environmentValue.test(header.value)) retiredEnvironmentValue(`header '${header.name}'`, operation, service, header.location, context);
+    }
+    if (operation.route !== null && environmentValue.test(operation.route)) retiredEnvironmentValue('route', operation, service, operation.location, context);
+    const properties = new Set<string>();
+    const bodySecrets = operation.bodySecrets ?? [];
+    for (const bodySecret of bodySecrets) {
+        checkSecretName(bodySecret.secret, `body property '${bodySecret.property}'`, operation, service, bodySecret.location, context);
+        if (properties.has(bodySecret.property)) context.error(DiagnosticCodes.InvalidExternalService, `Operation '${operation.name}' of service '${service.name}' adds body property '${bodySecret.property}' more than once`, bodySecret.location);
+        properties.add(bodySecret.property);
+    }
+    if (bodySecrets.length > 0 && !operation.sendsBody) context.error(DiagnosticCodes.InvalidExternalService, `Operation '${operation.name}' of service '${service.name}' says 'body none' and also adds a body property from a secret; an operation without a body cannot carry one`, bodySecrets[0].location);
+}
+
+const pathPattern = pattern('^[A-Za-z_][\\w-]*(?:\\.[\\w-]+)*$');
+const parameterPattern = pattern('^[A-Za-z_][\\w.-]*$');
+
+// Validates the 'response', 'paging' and 'pages' settings of 'source api' captures, mirroring the C# CaptureApiSettingsValidator.
+function validateCaptureApiSettings(capture: CaptureSyntax, services: Map<string, ServiceSyntax>, context: ParserContext): void {
+    const source = capture.source;
+    if (source === undefined || source === null) return;
+    const settings = source.settings.filter(setting => setting.name === 'response' || setting.name === 'paging' || setting.name === 'pages');
+    if (settings.length === 0) return;
+    if (source.syntaxKind !== 'api') {
+        for (const setting of settings) context.error(DiagnosticCodes.CaptureApiSettingNotForSource, `'${setting.name}' belongs to 'source api', but capture '${capture.name}' reads from 'source ${source.syntaxKind}'`, setting.location);
+        return;
+    }
+    const api = source.settings.find(setting => setting.name === 'api');
+    const service = api === undefined ? undefined : services.get(api.value.toLowerCase());
+    if (service !== undefined && service.protocol === 'Grpc') {
+        for (const setting of settings) context.error(DiagnosticCodes.CaptureApiSettingNotForSource, `'${setting.name}' applies to HTTP services, but capture '${capture.name}' reads gRPC service '${service.name}', whose method returns its messages as they are`, setting.location);
+        return;
+    }
+    const seen = new Set<string>();
+    for (const setting of settings) {
+        const repeated = seen.has(setting.name);
+        seen.add(setting.name);
+        if (setting.name === 'response') {
+            if (repeated) context.error(DiagnosticCodes.InvalidCaptureApiResponse, `Capture '${capture.name}' states 'response' more than once`, setting.location);
+            else if (!pathPattern.test(setting.value)) context.error(DiagnosticCodes.InvalidCaptureApiResponse, `Invalid 'response ${setting.value}' - expected a dot-separated path such as 'response data.items'`, setting.location);
+        } else if (setting.name === 'paging') {
+            if (repeated) context.error(DiagnosticCodes.InvalidCapturePaging, `Capture '${capture.name}' states 'paging' more than once`, setting.location);
+            else validatePaging(setting.value, setting.location, context);
+        } else if (repeated) context.error(DiagnosticCodes.InvalidCapturePages, `Capture '${capture.name}' states 'pages' more than once`, setting.location);
+        else if (!/^[0-9]+$/.test(setting.value) || Number(setting.value) < 1 || Number(setting.value) > 2147483647) context.error(DiagnosticCodes.InvalidCapturePages, `Invalid 'pages ${setting.value}' - expected a whole number of one or more`, setting.location);
+    }
+    const pages = settings.find(setting => setting.name === 'pages');
+    if (pages !== undefined && !seen.has('paging')) context.warning(DiagnosticCodes.CapturePagesWithoutPaging, `Capture '${capture.name}' limits 'pages' but states no 'paging', so there is no next page to limit`, pages.location);
+}
+
+function validatePaging(value: string, location: SourceLocation, context: ParserContext): void {
+    if (value === 'link') return;
+    const words = value.split(' ').filter(word => word !== '');
+    if (words.length === 2 && words[0] === 'url' && pathPattern.test(words[1])) return;
+    if (words.length === 4 && words[0] === 'token' && words[2] === 'as' && pathPattern.test(words[1]) && parameterPattern.test(words[3])) return;
+    if (words.length === 2 && words[0] === 'token' && pathPattern.test(words[1])) {
+        context.error(DiagnosticCodes.InvalidCapturePaging, `'paging token ${words[1]}' needs the query parameter the token is sent as - write 'paging token ${words[1]} as <parameter>'`, location);
+        return;
+    }
+    context.error(DiagnosticCodes.InvalidCapturePaging, `Invalid 'paging ${value}' - expected 'paging url <path>', 'paging token <path> as <parameter>' or 'paging link'`, location);
+}
+
 function validateOperations(service: ServiceSyntax, context: ParserContext): void {
     const names = new Set<string>();
     for (const operation of service.operations) {
+        validateSecrets(service, operation, context);
         if (names.has(operation.name.toLowerCase())) context.error(DiagnosticCodes.DuplicateExternalService, `Service '${service.name}' declares operation '${operation.name}' more than once`, operation.location);
         names.add(operation.name.toLowerCase());
         if (service.protocol === 'Http') {
@@ -240,6 +353,7 @@ export function validateExternalServices(application: ApplicationSyntax, context
             continue;
         }
         services.set(service.name.toLowerCase(), service);
+        validateManagedIdentity(service, context);
         validateOperations(service, context);
     }
     const used = new Set<string>();
@@ -291,6 +405,7 @@ export function validateExternalServices(application: ApplicationSyntax, context
                 }
             }
             for (const capture of slice.captures) {
+                validateCaptureApiSettings(capture, services, context);
                 const api = capture.source?.settings.find(setting => setting.name === 'api');
                 const service = api === undefined ? undefined : services.get(api.value.toLowerCase());
                 if (api === undefined || service === undefined) continue;

@@ -26,6 +26,11 @@ public record ServiceOperationSyntax(
     public IEnumerable<ServiceHeaderSyntax> Headers { get; init; } = [];
 
     /// <summary>
+    /// Gets the body properties an HTTP operation adds whose value comes from a stored secret, in declaration order.
+    /// </summary>
+    public IEnumerable<ServiceBodySecretSyntax> BodySecrets { get; init; } = [];
+
+    /// <summary>
     /// Gets a value indicating whether an HTTP operation sends the read model as its body. <c>body none</c> turns it off.
     /// </summary>
     public bool SendsBody { get; init; } = true;

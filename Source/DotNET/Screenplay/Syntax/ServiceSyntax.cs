@@ -23,4 +23,11 @@ public record ServiceSyntax(
     ServiceProtocol Protocol,
     bool AllowsWrites,
     IEnumerable<ServiceOperationSyntax> Operations,
-    SourceLocation Location) : SyntaxNode(Location);
+    SourceLocation Location) : SyntaxNode(Location)
+{
+    /// <summary>
+    /// Gets the managed identity the service is authorized with (<c>managed identity scope ...</c>), or
+    /// <see langword="null"/> when the service declares none. A managed identity carries no secret.
+    /// </summary>
+    public ServiceManagedIdentitySyntax? ManagedIdentity { get; init; }
+}

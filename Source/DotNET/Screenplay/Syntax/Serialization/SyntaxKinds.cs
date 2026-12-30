@@ -222,6 +222,8 @@ internal static class SyntaxKinds
         typeof(ServiceSyntax),
         typeof(ServiceOperationSyntax),
         typeof(ServiceHeaderSyntax),
+        typeof(ServiceBodySecretSyntax),
+        typeof(ServiceManagedIdentitySyntax),
         typeof(SecretSyntax),
         typeof(SystemExtensionSyntax),
         typeof(SystemSettingSyntax),
