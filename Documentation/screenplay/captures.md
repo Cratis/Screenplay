@@ -189,12 +189,40 @@ module Warehouse
 
 `lines = $.lines` copies the whole list into a list property of the same shape (matched by property name, so the private type may be a different type with the same members). `children lines identified by sku` makes one scope per element: an element whose `sku` has not been seen for this key is `added` and appends one private event, and `nested <object>` scopes into an object the same way. Children and nested scopes have the semantics of record captures. Another delivery with the same lines appends nothing; a delivery with an extra line appends only that line. A list that is empty or a nested object that is absent has no scopes. The element key must be present and unique in the list, or the capture is refused as it is for a record capture.
 
+## Wrapped lists and paging
+
+A service often wraps its list in an envelope and returns it a page at a time. Without help a capture reads one response and treats it as a list, or a single object as one item, so a wrapped list arrives as one item and everything past the first page is never seen. A `source api` over an HTTP service can say where the list is and how to reach the next page:
+
+```screenplay
+capture CustomerSync
+  source api
+    api CustomersApi
+    route /customers
+    poll 5m
+    response data.items
+    paging url paging.next
+    pages 20
+  key id
+```
+
+| Setting | Meaning |
+| --- | --- |
+| `response <path>` | A dot-separated path to the list, or to a single instance, in each response: `{ "data": { "items": [ ... ] } }` is `data.items`. Names match ignoring case. |
+| `paging url <path>` | The next page is the URL found at the path in the response, absolute or relative to the service. |
+| `paging token <path> as <parameter>` | The next page is requested with the token found at the path, sent as the named query parameter. A token without `as <parameter>` is an error. |
+| `paging link` | The next page is the `rel="next"` target of the `Link` response header. |
+| `pages <n>` | The most pages one poll follows, a whole number of one or more. It can only lower the limit Chronicle sets for captures. |
+
+Each setting is stated once (`PLAY1296`, `PLAY1297`, `PLAY1298`). They apply to `source api` over an HTTP service: on another source kind, or over a gRPC service whose method returns its messages as they are, they are an error (`PLAY1299`). `pages` without `paging` has no next page to limit and warns (`PLAY1300`). When a poll reaches the page limit while the service still has more pages, Chronicle fails the poll rather than use a truncated snapshot, which would report the items past the limit as removed; raise `pages` or fix the paging.
+
+The settings are realization metadata of the source, kept as written in the syntax tree and printed back unchanged. They do not change the executable model, so a model that adds them has the same ESM bytes and revision.
+
 ## The CDL vocabulary at a glance
 
 | Construct | Meaning |
 | --- | --- |
 | `source events` | Reads the public events of another application instead of an external system; each `from <Event>` line names one consumed event. |
-| `source api` / `source webhook` / `source message` | Where the captured data comes from, with source-specific settings (`api`/`route`/`poll` for `api`, `path` for `webhook`, `topic` for `message`). |
+| `source api` / `source webhook` / `source message` | Where the captured data comes from, with source-specific settings (`api`/`route`/`poll`/`response`/`paging`/`pages` for `api`, `path` for `webhook`, `topic` for `message`). |
 | `key <property>` | Which source property identifies an instance. |
 | `key <property> is event source` | On `source events`, promises every captured event is sourced by its key (ESM v33, `PLAY0809`). |
 | `map` | Maps, splits and translates source values before events are appended. |

@@ -211,3 +211,4 @@
 | [0221](0221-computed-query-day-differences.md) | A query can return the number of days between two dates | proposed | none | — | Cratis/Screenplay#1600 |
 | [0222](0222-external-services-as-sinks.md) | An external HTTP or gRPC service can be the storage of a read model | proposed | none | — | Cratis/Screenplay#1670 |
 | [0223](0223-external-service-operation-idempotency.md) | Idempotency is declared on each write operation of an external service | proposed | none | — | Cratis/Screenplay#1670 |
+| [0224](0224-service-secrets-managed-identity-and-capture-paging.md) | External services name stored secrets and a managed identity, retire environment values, and captures follow pages | proposed | none | — | Cratis/Screenplay#1670 |

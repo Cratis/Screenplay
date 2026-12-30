@@ -145,13 +145,65 @@ A read model then chooses the sink with `sink Customers`, like any other sink.
 | Line | Meaning |
 | --- | --- |
 | `allow writes` | The per-service write permission. Without it no sink may write to the service (`PLAY1283`). |
+| `managed identity scope "<scope>" [client "<id>"]` | Authorizes calls with the identity of the platform that runs Chronicle. Optional, once. No secret is stored. See [Managed identity](#managed-identity). |
 | `operation <Name> upsert\|remove\|read <target>` | A named operation that plays one role. |
 
 An HTTP target is a verb and a route relative to the service, with a `{key}` placeholder that the read model's key replaces: `PUT /customers/{key}`. An `upsert` is `PUT`, `POST` or `PATCH`, a `remove` is `DELETE` or `POST` and a `read` is `GET`. Under an HTTP operation, `header <Name> "<value>"` adds a header, and `body none` sends no body; every other operation sends the read model as its body.
 
+Under an HTTP operation, a header value or a body property can also come from a stored secret instead of the model: `header <Name> secret "<name>"` and `body <property> secret "<name>"`. See [Stored secrets](#stored-secrets).
+
 A gRPC target is a unary method, `package.Service/Method`. Under it, `key <field>` names the request field that carries the key, which every gRPC operation needs, `upsert` included (Chronicle requires a key field on every operation), and `body <field>` names the request field that carries the read model; without it the read model is the request message.
 
 A write operation (`upsert` or `remove`) can also say whether repeating it leaves the same result, with an `idempotent` or `not idempotent` line. See [Idempotent operations and replay](#idempotent-operations-and-replay); a gRPC write operation must say.
+
+### Managed identity
+
+`managed identity scope "<scope>" [client "<id>"]` authorizes calls to the service, including the writes of a sink and the polls of a [capture](captures.md), with the identity of the platform Chronicle runs on, such as an Azure managed or workload identity. The deployment needs no secret for the service:
+
+```screenplay
+service CustomersApi http
+  allow writes
+  managed identity scope "api://customers/.default" client "6f1b7a52-3c19-4c8e-9d3a-0b6f2d1e8a47"
+  operation PutCustomer upsert PUT /customers/{key}
+```
+
+`scope` is what a token is requested for. Leave out `client` for the system-assigned (or workload) identity; name it for a user-assigned identity. A service declares at most one, and an empty scope or client is an error (`PLAY1277`). The model only says which identity authorizes the service; Chronicle's operator approves scopes, identities and hosts in the kernel's options, and registration is refused for one that is not approved.
+
+The language declares managed identity and nothing else about authorization. Basic, bearer and OAuth credentials, and the base address of the service, are not in the model: the deployment supplies them when it registers the service, as it does for any sink.
+
+### Stored secrets
+
+A credential an operation sends, such as an API key header, must not be in the model, in an event or in a read model. Name a **stored secret** instead. A stored secret is a value the application registers with Chronicle, which keeps it encrypted and never returns it; the model only holds its name:
+
+```screenplay
+service CustomersApi http
+  allow writes
+  operation PutCustomer upsert PUT /customers/{key}
+    header X-Tenant "acme"
+    header X-Api-Key secret "customers-api-key"
+    body signature secret "customer-{key}-signature"
+```
+
+| Line | Meaning |
+| --- | --- |
+| `header <Name> secret "<name>"` | The header's value is the stored secret. |
+| `body <property> secret "<name>"` | The request body gets an extra property whose value is the stored secret. Not with `body none`. |
+
+A secret name holds letters, digits and `.`, `_`, `-`, `/` (an empty or malformed name is `PLAY1294`). `{key}` in the name stands for the key of the instance being written, so one declaration names one secret per instance (`customer-{key}-signature`); it may appear once, and no other placeholder is allowed (`PLAY1295`). gRPC operations carry no headers or body secrets in the language.
+
+The compiler cannot know which secrets are registered. It lists every name an operation uses among the [environment keys](environments.md#stored-secrets) the model needs (`storedSecrets.<name>`, marked as a secret), so an operator can provision them before the model runs. The semantic compilation carries them as `SecretHeaders` and `BodySecrets` on the operation, never a value.
+
+### Environment values are retired
+
+Chronicle used to read a request value from its own server's environment, written `{env:NAME}`. That form is retired: a database-like server should not be started with application secrets in its environment, and one value for every instance cannot carry a secret that differs per resource. A model that still writes `{env:NAME}` in a header value or a route is an error, not a parse failure (`PLAY1293`), and the message says what to do:
+
+| Was | Use |
+| --- | --- |
+| `header X-Api-Key "{env:LEDGER_KEY}"` for a credential | `header X-Api-Key secret "ledger-api-key"` and register the secret with Chronicle |
+| `header X-Region "{env:REGION}"` for a plain setting | A fixed value in the model: `header X-Region "eu"` |
+| A per-resource secret | `secret "ledger-{key}-key"`, one secret per instance |
+
+The form was only usable for two days after the release that introduced it, so the language removes it without a deprecation period. Syntax JSON is unaffected: a header is a name and a literal value, and the retired form was only ever text inside that value. See [decision 0224](../../decisions/0224-service-secrets-managed-identity-and-capture-paging.md).
 
 ### The sink
 
@@ -215,10 +267,10 @@ The service and the `external` block are realization metadata like the rest of a
 
 | `SemanticCompilation` member | Type | Holds |
 | --- | --- | --- |
-| `ExternalServices` | `ImmutableArray<SemanticExternalService>` | Each service's `Name`, `Protocol`, `AllowsWrites` and `Operations` (`Name`, `Role`, `Method`, `Route`, `Headers`, `SendsBody`, `KeyField`, `BodyField`, `Idempotency`, `IsIdempotent`), in declaration order. |
+| `ExternalServices` | `ImmutableArray<SemanticExternalService>` | Each service's `Name`, `Protocol`, `AllowsWrites` and `ManagedIdentity` (`Scope`, `ClientId`, or `null`) and `Operations` (`Name`, `Role`, `Method`, `Route`, `Headers`, `SecretHeaders`, `BodySecrets`, `SendsBody`, `KeyField`, `BodyField`, `Idempotency`, `IsIdempotent`), in declaration order. `Headers` holds literal values only; `SecretHeaders` and `BodySecrets` map a header or property name to the name of its stored secret. |
 | `Sinks` | `ImmutableArray<SemanticSink>` | A sink that names a service carries `External` with `Service`, `Upsert`, `Remove`, `Read`, the effective `Replay` (`Allowed` or `None`) and the `StatedReplay` the sink wrote, or `null` when it left replay to be derived. |
 
-A renderer includes them in its hashed render input. In the syntax tree, `ApplicationSyntax.Services` holds the `ServiceSyntax` declarations and `SinkSyntax.External` the `ExternalSinkSyntax` block; syntax JSON omits both when empty. The design is [decision 0222](../../decisions/0222-external-services-as-sinks.md); idempotency is [decision 0223](../../decisions/0223-external-service-operation-idempotency.md).
+A renderer includes them in its hashed render input. In the syntax tree, `ApplicationSyntax.Services` holds the `ServiceSyntax` declarations and `SinkSyntax.External` the `ExternalSinkSyntax` block; syntax JSON omits both when empty, and omits `managedIdentity`, `bodySecrets` and a header's `secret` while they hold nothing, so syntax that predates them keeps its bytes. The design is [decision 0222](../../decisions/0222-external-services-as-sinks.md); idempotency is [decision 0223](../../decisions/0223-external-service-operation-idempotency.md).
 
 ## Stores and event models
 
